@@ -1,0 +1,1 @@
+{"method": "GET", "url": "https://rest.uniprot.org/uniprotkb/P0C1R0.fasta", "request_body": null, "status": 200, "body": ">sp|P0C1R0|PROTO_POLPI Polybia-CP OS=Polybia paulista OX=291283 PE=1 SV=1\nILGTILGLLKSL\n", "sha256": "5508bc3eed71f60faf22990fd78dcc042313684a48b82f76b58f681749711ca0", "utc": "2026-12-30T02:17:29.769689+00:00"}

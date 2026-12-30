@@ -1,0 +1,172 @@
+{
+ "agreement_v2": {
+  "differ": {
+   "Q4Q5L3": [
+    "SAME_ACCESSION",
+    "QUERY_FAILED"
+   ]
+  },
+  "n": 141
+ },
+ "agreement_v5": {
+  "differ": {
+   "E4QTC1": [
+    "OTHER",
+    "UNRESOLVED"
+   ],
+   "Q2G0P5": [
+    "OTHER",
+    "UNRESOLVED"
+   ],
+   "Q5B9S0": [
+    "OTHER",
+    "UNRESOLVED"
+   ]
+  },
+  "n": 138,
+  "not_in_roster": []
+ },
+ "blocks": {
+  "1-4": {
+   "close": 88,
+   "homology": {
+    "NOVEL": 10,
+    "QUERY_FAILED": 1,
+    "SAME_ACCESSION": 79,
+    "SEQ30": 42,
+    "SEQ95": 9
+   },
+   "n": 141,
+   "template": {
+    "OTHER": 87,
+    "SAME_ACC": 46,
+    "UNRESOLVED": 8
+   }
+  },
+  "5-8": {
+   "close": 74,
+   "homology": {
+    "NOVEL": 7,
+    "SAME_ACCESSION": 66,
+    "SEQ30": 51,
+    "SEQ95": 8
+   },
+   "n": 132,
+   "template": {
+    "OTHER": 85,
+    "SAME_ACC": 36,
+    "UNRESOLVED": 11
+   }
+  },
+  "9-12": {
+   "close": 52,
+   "homology": {
+    "NOVEL": 24,
+    "QUERY_FAILED": 1,
+    "SAME_ACCESSION": 43,
+    "SEQ30": 50,
+    "SEQ95": 9
+   },
+   "n": 127,
+   "template": {
+    "OTHER": 84,
+    "SAME_ACC": 29,
+    "UNRESOLVED": 14
+   }
+  }
+ },
+ "close": 214,
+ "crosstab_homology_x_template": {
+  "NOVEL|OTHER": 32,
+  "NOVEL|SAME_ACC": 1,
+  "NOVEL|UNRESOLVED": 8,
+  "QUERY_FAILED|SAME_ACC": 2,
+  "SAME_ACCESSION|OTHER": 80,
+  "SAME_ACCESSION|SAME_ACC": 102,
+  "SAME_ACCESSION|UNRESOLVED": 6,
+  "SEQ30|OTHER": 124,
+  "SEQ30|SAME_ACC": 4,
+  "SEQ30|UNRESOLVED": 15,
+  "SEQ95|OTHER": 20,
+  "SEQ95|SAME_ACC": 2,
+  "SEQ95|UNRESOLVED": 4
+ },
+ "excluded": {
+  "close": 131,
+  "homology": {
+   "NOVEL": 9,
+   "SAME_ACCESSION": 114,
+   "SEQ30": 40,
+   "SEQ95": 17
+  },
+  "n": 180
+ },
+ "exclusion_codes": {
+  "manifest_failures:E422_ABSENT_FROM_SNAPSHOT": 50,
+  "manifest_failures:E422_CHILD_URL_NOT_V6": 23,
+  "manifest_failures:E422_METADATA_FETCH_FAILED": 2,
+  "mapping_failures:E422_MAPPING_PARSE_FAILED": 5,
+  "mapping_failures:E422_MAPPING_UNAVAILABLE": 281,
+  "triple_failures:E422_ABSENT_FROM_SNAPSHOT": 2210,
+  "triple_failures:E422_INSUFFICIENT_ALIGNED": 9,
+  "triple_failures:E422_REF_CIF_FETCH_FAILED": 8,
+  "triple_failures:E422_REF_INSUFFICIENT_CA": 62,
+  "triple_failures:E427_SEQUENCE_IDENTITY_FAILED": 2
+ },
+ "flow": {
+  "accession_entry_pairs": 881,
+  "census_entries": 1999,
+  "chain_segments": 1698,
+  "entries_with_mapping": 1713,
+  "proteins": 400,
+  "scored_entries": 789
+ },
+ "homology": {
+  "NOVEL": 41,
+  "QUERY_FAILED": 2,
+  "SAME_ACCESSION": 188,
+  "SEQ30": 143,
+  "SEQ95": 26
+ },
+ "model_groups": {
+  "AlphaFold Monomer v2.0 model": 400
+ },
+ "n": 400,
+ "no_same_accession_but_same_protein_template": [
+  "A0A0H2XFD1",
+  "A5K9S0",
+  "A6ZSR0",
+  "A8J8W0",
+  "P0CL55",
+  "Q4Q5L3",
+  "Q5UE59",
+  "Q9F0J8",
+  "Q9XB24"
+ ],
+ "novel_with_same_protein_template": [
+  "Q9F0J8"
+ ],
+ "registration": "docs/e430_registration.md",
+ "target_mismatch": [],
+ "template": {
+  "OTHER": 256,
+  "SAME_ACC": 111,
+  "UNRESOLVED": 33
+ },
+ "template_chain_level": {
+  "OTHER": 259,
+  "SAME_ACC": 108,
+  "UNRESOLVED": 33
+ },
+ "template_errors": {},
+ "template_release_range": [
+  "1985-11-08",
+  "2021-02-03"
+ ],
+ "templates_per_model": {
+  "2": 1,
+  "3": 1,
+  "4": 398
+ },
+ "utc": "2026-12-30T02:21:33.802562+00:00"
+}

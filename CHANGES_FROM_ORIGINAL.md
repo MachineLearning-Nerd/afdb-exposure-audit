@@ -163,6 +163,20 @@ No registered, frozen or historical file was edited.
   `rev7()` with 16 checks (236 checks: 168 recomputed, 45 reconciled,
   23 re-read). README: e428 entries in the identifiers, check counts,
   repository map, withheld items, web sources and licences.
+- **Revision 8 (2026-12-30).** `paper/` replaced by the source's revision 8
+  (git `7e7582d7`): plain-language rewrite after three rounds of independent
+  review, exposure measured over all 12 census batches (registered analysis
+  e430), the isoform exclusions caused by our model selection rule disclosed,
+  and a count of confident errors before and after the correction. Added from
+  the source: the e430 registration and proof, code, independent audit and its
+  script, results write-up, per-protein classes, statistics, receipts, and the
+  e430 response cache (4,810 files: 2,310 homology, 2,500 templates; not under
+  version control in the source, copied unchanged). `census_flow.json` lists the
+  scored and excluded chains of batches 1-12 without lDDT or pLDDT values.
+  `code/paper_numbers.py`: new section `rev8()` with 54 checks, one check of a
+  number no longer in the paper removed (289 checks: 214 recomputed,
+  51 reconciled, 24 re-read). README: check counts, pLDDT use (the registered
+  predictions were evaluated in November 2026), section map, withheld items.
 
 ## Copied files
 
@@ -357,5 +371,21 @@ earlier stamped version was recovered.
 | `data/derived/data/e428/alphaflow/SHA256SUMS` | `data/e428/alphaflow/SHA256SUMS` | `f7cfdbef1c670f1d4421bfe5f58860a0d6f83e54ad6e164911ca89a1331f405e` | identical | = HEAD |
 | `data/derived/data/e428/alphaflow/repo_commit.txt` | `data/e428/alphaflow/repo_commit.txt` | `2a8e9d76b30fe98cd59707aa84021821dcc837de7d01a6e8fe382d5db34415ae` | identical | not tracked |
 | `data/derived/data/e428/holdings/7DRH_removed.json` | `data/e428/holdings/7DRH_removed.json` | `631f4664bcc26fdef447977cee2bd72dbfcce71ec245cefa603a09a47469d652` | identical | = HEAD |
+| `registrations/e430_registration.md` | `docs/e430_registration.md` | `a37f8d08f33f62fa64e3e8e5e84e48aa321b507d7bc9632250618421566d845a` | identical | = `7e7582d7` |
+| `registrations/e430_registration.md.ots` | `docs/e430_registration.md.ots` | `f26222b5471c10e8392efcc8010426aa91e5d11553549c54c73b79fa1a0debe3` | identical | = `7e7582d7` |
+| `code/experiments/e430_census_exposure.py` | `experiments/e430_census_exposure.py` | `7c78eef41ff80e5d5a193d54fb61afd500abae31775e0ca12334fc82a11a2f25` | identical | = `7e7582d7` |
+| `code/experiments/e430_release_flow.py` | `experiments/e430_release_flow.py` | `56f5fe35472eec30ac5962d8e714ca9ffa2ca780dad6662be88abc01561f9c98` | identical | = `7e7582d7` |
+| `audits/e430/e430_results.md` | `docs/e430_results.md` | `72cc12eaeae8c37516c2f88874d8ebb2077139e5813448f65fc9772d1a80b06b` | identical | = `7e7582d7` |
+| `audits/e430/e430_results.md.ots` | `docs/e430_results.md.ots` | `a49f75fb10e2a9b3060da030466844d5d334d174cf69e2426f80bd164b452945` | identical | = `7e7582d7` |
+| `audits/e430/audit_e430.md` | `docs/audit_e430.md` | `ccda5b6119dd1d05b4db71a0eb5e90aeb57c8425fc0b7ac2c79ed780538f5bc2` | identical | = `7e7582d7` |
+| `audits/e430/audit_e430.md.ots` | `docs/audit_e430.md.ots` | `d9993b42124b864b640a005285d39c7198e31e4e6d85e8e681caffc8c1b82476` | identical | = `7e7582d7` |
+| `audits/e430/audit_e430.py` | `experiments/audit_e430.py` | `9b6e5e09c0946f507651cc3c95ee9b8056e1dec9272b7cbe282db79374e3617c` | identical | = `7e7582d7` |
+| `data/derived/results/e430/stats.json` | `results/e430/stats.json` | `faa85d993a049c72f6595217f49c58220deadae1111e24aeb8abf51405d7aa13` | identical | = `7e7582d7` |
+| `data/derived/results/e430/stats.json.ots` | `results/e430/stats.json.ots` | `777d14228d76879074c4e30fea87bbf9131a05075d10112fddd03b4369c91edb` | identical | = `7e7582d7` |
+| `data/derived/results/e430/proteins.json` | `results/e430/proteins.json` | `7bed7fcc04bf9c748b932359f7fc20fc83da6893cdc29f5230ed95d2207fc538` | identical | = `7e7582d7` |
+| `data/derived/results/e430/excluded.json` | `results/e430/excluded.json` | `10d269ba7d81af8153c059417e18a6e466f1556d9c5d1c8f81c2311d00926604` | identical | = `7e7582d7` |
+| `data/derived/results/e430/template_lookups.json` | `results/e430/template_lookups.json` | `cda8f0fab40273fcaf8c8f2b48ac4e259c2de0d604ba3e93e9720ce58b26323e` | identical | = `7e7582d7` |
+| `data/derived/results/e430/receipts.json` | `results/e430/receipts.json` | `3cb4743e21fc8eff76deb21695a8bdcadb75a85ac727a47dd4c7204d7dcb6be8` | identical | = `7e7582d7` |
+| `data/derived/results/e430/census_flow.json` | `results/e430/census_flow.json` | `a28feda8410390c60210f443cb243a25da64ba81e58748c87c392e8db3b84791` | identical | = `7e7582d7` |
 
 Plus 4,280 cached API response files under `data/derived/data/paper_verification/http/` (1,096), `data/derived/paper/arxiv/verification/cache/v2c/http/` (136), `data/derived/paper/arxiv/verification/cache/v5/http/` (815) and `data/derived/data/e428/http/` (2,233), each byte-identical to the file of the same name in the source repository (each file's name is the SHA-256 of its request; its `sha256` field is the SHA-256 of the response body).

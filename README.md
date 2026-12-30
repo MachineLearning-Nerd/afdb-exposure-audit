@@ -10,11 +10,13 @@ The paper measures two hidden failure modes of comparisons between AlphaFold
 Database (AFDB) models and experimental structures: (i) exposure of the
 reference, or a close relative, to AlphaFold2 through training, templates or
 homology, measured on the ATLAS molecular-dynamics corpus and on a
-preregistered census of PDB entries released after 11 September 2026; and
+preregistered census of PDB entries released from 11 September to
+29 November 2026 (12 batches, 400 scored proteins); and
 (ii) a residue-numbering error (PDBe/SIFTS `label_seq_id` positions applied to
 atoms indexed by `auth_seq_id`) that manufactured confident "errors" and made
-a preregistered conformal-coverage prediction fail. The original result is
-retracted; on corrected labels the registered rerun meets the prediction.
+a preregistered conformal-coverage prediction fail in batches 1-4. The
+original result is withdrawn; on corrected labels the registered rerun, which
+was not blind, meets the prediction.
 A registered side analysis (e428) measures homology exposure in two published
 evaluations: the template-free comparison of Terwilliger et al. (2024) and
 the date-split ATLAS test set of AlphaFlow (Jing et al., 2024).
@@ -32,7 +34,8 @@ Internal analysis identifiers used throughout (paper, Appendix A):
 **e420** ATLAS exposure; **e421** exploratory post-2022 census;
 **e422** preregistered census (dispatch/evaluation chain e422–e426);
 **e427** residue-numbering repair, replay, relabel and corrected P5 rerun;
-**e428** homology exposure in two published evaluations (paper Section 6.4).
+**e428** homology exposure in two published evaluations (paper Section 6.4);
+**e430** exposure over all 12 census batches (paper Sections 6.1 and 6.2).
 **V1–V7** are the paper-verification analyses registered in
 `registrations/verification/REGISTRATION.md`.
 
@@ -41,14 +44,14 @@ Internal analysis identifiers used throughout (paper, Appendix A):
 ```sh
 python3.12 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-python -I code/paper_numbers.py      # 236 checks of the paper's numbers -> "236/236 checks OK" / "ALL CHECKS OK"
+python -I code/paper_numbers.py      # 289 checks of the paper's numbers -> "289/289 checks OK" / "ALL CHECKS OK"
 python -I code/reproduce_p5.py       # Table 3 from the ledgers -> "ALL MATCH" with the registered evaluator
 ```
 
 `paper_numbers.py` prints one line per check with its class, the value in
 the paper, the value obtained, and the source:
 
-- **RECOMPUTED (168)**: computed by the script itself from row- or
+- **RECOMPUTED (214)**: computed by the script itself from row- or
   request-level inputs in `data/derived/` — the census ledgers, the e420
   receipts (release dates against 2018-04-30 and the AFDB
   `modelCreatedDate`), the e421 census rows, the RCSB/UniProt caches (the V2/
@@ -61,24 +64,27 @@ the paper, the value obtained, and the source:
   scored proteins (checkpoint counts), the PDBe SIFTS chains of template
   6SWU, and for Section 6.4 the e428 per-chain exposure classes, the fusion
   constructs' own accessions against the cached same-accession searches and
-  the counts in the released AlphaFlow split files. P5 means, MCSEs and thresholds are
+  the counts in the released AlphaFlow split files, and for the 12-batch results
+  the e430 homology classes (replayed query by query for the 400 scored and 180
+  excluded proteins), the e430 template classes, the census flow and the isoform
+  exclusions, and the confident-error counts of batches 1-4. P5 means, MCSEs and thresholds are
   recomputed with the script's own implementation of the registered
   protocol. Percentages use computed numerators.
-- **RECONCILED (45)**: a stored output compared with that recomputation at
+- **RECONCILED (51)**: a stored output compared with that recomputation at
   1e-12 (for example the V1/V2/V5/V6 outputs, the post-2022 `summary.json`,
   the registered evaluator's P5 mean, MCSE and threshold, the two P5
   reimplementations cited in Section 7.5, the per-segment row counts and
   medians of the biotite cross-check against the shipped ledger), or a
   stored summary compared with its own per-record fields (V7, the
   independent label audit, the replay report, the excluded-residue counts,
-  the e420 manifest, the e428 class counts in `stats.json`), plus the canonical digests of the 8 ledger
+  the e420 manifest, the e428 and e430 class counts in `stats.json`), plus the canonical digests of the 8 ledger
   checkpoints.
-- **RE-READ (23)**: numbers that need raw third-party files not shipped
+- **RE-READ (24)**: numbers that need raw third-party files not shipped
   here (the 9qj6 SIFTS segment and the raw-file realignment for Figure 1,
   the V7 trigger counts, the 36-segment independent label audit, the
   biotite cross-check, its count of SIFTS segments per scored chain segment
   and the 16 + 57 excluded residues in `audits/label_crosscheck_biotite/`,
-  the V5 count of templates confirmed by chain name, and the three r.m.s.d.
+  the V5 count of templates confirmed by chain name, the software recorded in the 400 AFDB model files, and the three r.m.s.d.
   statistics of Section 6.4, which need the Terwilliger et al. workbook); each is also covered by a RECONCILED
   check where the shipped data allow one.
 
@@ -89,8 +95,7 @@ cut-offs 0.90/0.80 of the ATLAS step, the 10,000 bootstrap resamples, the
 alignment scores +2/−1/−2), the post-2022 census's candidate count (33,517
 X-ray entries after 2022-06-02, RCSB search of 2026-09-05) and its
 5,000-atom size filter, both stated in `registrations/e421_registration.md`
-rather than in a data file, the 12
-planned batches, the ATLAS archive and check dates (2026-08-30, 2026-09-04),
+rather than in a data file, the ATLAS archive and check dates (2026-08-30, 2026-09-04),
 and the registration and amendment dates of the Appendix A timeline (9–10
 September), which are attested by the `.ots` proofs rather than by a data
 file, and the facts quoted from the two published evaluations in Section 6.4
@@ -98,12 +103,11 @@ file, and the facts quoted from the two published evaluations in Section 6.4
 workbook median of 0.954 Å over 102 structures, the AlphaFlow and ESMFold
 cutoffs, and the 1,265 training ensembles stated in the AlphaFlow paper), which are recorded with their sources in
 `audits/e428/e428_results.md` ("Source check"). The paper's data statement describes
-the 236 checks by class (168 / 45 / 23).
+the 289 checks by class (214 / 51 / 24).
 
 The script imports nothing from `code/experiments`, `code/verification` or
-`reproduce_p5.py`. It exits 0 only if all 236 checks ran and passed, 1 if a
-check differs, and 2 if an input is missing, a section fails, or the number of
-checks is not 236. `reproduce_p5.py` is a standalone implementation of the
+`reproduce_p5.py`. It exits 0 only if all 289 checks ran and passed, 1 if a
+check differs, and 2 if an input is missing, a section fails, or the number of checks is not 289. `reproduce_p5.py` is a standalone implementation of the
 registered P5 protocol (it imports nothing from `code/experiments/`). Before
 computing, it verifies each ledger checkpoint's stored canonical digest and
 its `MANIFEST.sha256` entry; it then requires the mean, MCSE and threshold to
@@ -113,16 +117,14 @@ equal the registered evaluator's to 1e-12 and the outcome to be identical:
 original labels (thresholds 0.8760 / 0.9328, FAIL). Exit status 1 on a
 mismatch, 2 on a missing or altered input.
 
-**Blinding scope.** The preregistered census (e422 and its corrected ledger)
-is blind for its pLDDT-conditional predictions until the batch-8
-evaluation. Nothing here computes pLDDT-binned or pLDDT-conditional
-coverage, Mondrian or CQR quantities for it. pLDDT is read from the census
-ledgers only as the registered P5 eligibility filter and, for the
-label-quality checks, as a per-chain median pLDDT (the Table 2 screen for
-high-confidence chains with median lDDT below 0.4, and the 9qj6 chain): a
-screening statistic, not a coverage quantity, and already reported in the
-paper. The exploratory post-2022 (e421) census is not blinded; its
-pLDDT-binned error rates are reported in the paper and recomputed here.
+**Use of pLDDT.** The registered predictions about coverage within pLDDT bands
+(P6, P7) were evaluated at batch 8 in November 2026 and are reported
+separately. This repository computes no pLDDT-conditional coverage, Mondrian or
+CQR quantity for the census. pLDDT is read from the batch 1-4 ledgers as the
+registered P5 eligibility filter, as a per-chain median (the Table 2 screen and
+the 9qj6 chain) and, since revision 8, for the descriptive count of confident
+errors in Section 7.3. For batches 5-12, `results/e430/census_flow.json` lists
+which chains were scored or excluded, without their lDDT or pLDDT values.
 
 ## Repository map
 
@@ -130,7 +132,7 @@ pLDDT-binned error rates are reported in the paper and recomputed here.
 paper/                       temporal_leakage.tex (final), references.bib, rendered PDF,
                              figures/rev4/*.pdf (final figures) and figures/rev3/*.pdf (earlier revision)   (0.5 MB)
 code/
-  experiments/               registered pipeline code e420*, e421*, e422*–e428* (byte-identical;
+  experiments/               registered pipeline code e420*, e421*, e422*–e428*, e430* (byte-identical;
                              e421_conformal.py is included only because the e422 freeze binds it
                              as the source of the registered pLDDT grid)
   tests/                     registered unit tests for e422–e427 (run in a work root, see below)
@@ -144,13 +146,13 @@ code/
   tools/extract_e421_model_table.py   how the post-2022 AFDB model table was produced (new)
 audits/                      independent audit write-ups and scripts (historical, unchanged), and
                              label_crosscheck_biotite/ (new: biotite cross-check of the corrected labels),
-                             e428/ (results write-up, independent audit and its script)
+                             e428/ and e430/ (results write-up, independent audit and its script)
 registrations/               registrations, freeze/dispatch/binding/receipt records, correction
                              of record, runbook, verification registration, and .ots proofs   (0.4 MB)
   stamped_versions/          earlier exact versions of records whose OTS proof stamps that version
   verification/              V1–V7 registration (current text + the two stamped versions)
 data/
-  derived/                   derived tables, mirroring the original repository-relative paths (77 MB)
+  derived/                   derived tables, mirroring the original repository-relative paths (110 MB)
     results/e420/            ATLAS availability census, label-run receipt, overflow temporal check
     results/e421/            exploratory post-2022 census (original, pre-repair outputs)
     results/e422/            preregistered census: batch 1–4 checkpoints (original labels), freezes,
@@ -173,6 +175,11 @@ data/
                              (Terwilliger r.m.s.d./pLDDT values removed), statistics, request receipts
     data/e428/               AlphaFlow split files (MIT, with its LICENSE), RCSB/PDBe response cache,
                              RCSB record of the removed entry 7DRH
+    results/e430/            12-batch exposure: per-protein classes, excluded proteins, template
+                             lookups, statistics, receipts, and census_flow.json (scored and
+                             excluded chains, AFDB models listed; no lDDT or pLDDT)
+    data/e430/               RCSB/UniProt/PDBe response caches of the 12-batch exposure analysis
+
     p5_batch04_outcomes.json key-selected P5 outcome blocks of the two batch-4 evaluations
   fetch/                     fetch_raw.py + README: re-fetch raw inputs and verify SHA-256
 ```
@@ -207,8 +214,11 @@ W=$PWD                                           # several scripts need an absol
 |---|---|---|---|---|
 | Sec. 5 (868, 791, 851, 77, 863, years 1988–2023, median 2008) | `python -I paper/arxiv/verification/v1_channel_recount.py $W rerun/v1.json` | `results/e420/label_run_receipt.json`, `overflow_temporal_check.json` | `out/v1_channel_recount.json` | offline |
 | Sec. 4 ATLAS counts (1,938 / 1,735 / 943 / 869) | `experiments/e420_census.py`, `e420_label_run.py`, `e420_overflow_check.py` | ATLAS archive, PDBe, AFDB | `results/e420/source_availability_manifest.json` (`summary`), `label_run_receipt.json`, `overflow_set.json` | network; see limits below |
-| Table 1 (homology), Sec. 6.1 (87/138, 128/138, P00698 730 …), Sec. 4 (224 proteins queried; 594 queries with hits, 408 without) | `python -I paper/arxiv/verification/v2_prior_exposure.py $W rerun/v2.json`, then `python -I paper/arxiv/verification/v2c_coverage_extension.py $W rerun/v2c.json` | e421 census, e422 ledger + manifest, cached RCSB and UniProt responses | `out/v2_prior_exposure.json`, `out/v2c_extension.json` | offline (every request served from the shipped caches) |
-| Table 1 (templates), Sec. 6.2 (45/88/5; 43 vs 35; Q9F0J8; template dates) | `python -I paper/arxiv/verification/v5_templates.py $W rerun/v5.json` | the 138 AFDB model files in `results/e422/raw` (`fetch_raw.py --set e422`, 38.6 MB), cached PDBe SIFTS and RCSB responses | `out/v5_templates.json` | AFDB model files; lookups offline. Without the model files, `paper_numbers.py` recomputes the classes from `v5_afdb_template_table.json` and the same cache |
+| Table 1 (homology, October column), Sec. 6.1 (87/138, P00698 730 …), App. B.3 (224 proteins queried; 594 queries with hits, 408 without) | `python -I paper/arxiv/verification/v2_prior_exposure.py $W rerun/v2.json`, then `python -I paper/arxiv/verification/v2c_coverage_extension.py $W rerun/v2c.json` | e421 census, e422 ledger + manifest, cached RCSB and UniProt responses | `out/v2_prior_exposure.json`, `out/v2c_extension.json` | offline (every request served from the shipped caches) |
+| Table 1 (templates, October column), Sec. 6.2 and App. B.3 (45/88/5; 43 vs 35; template dates) | `python -I paper/arxiv/verification/v5_templates.py $W rerun/v5.json` | the 138 AFDB model files in `results/e422/raw` (`fetch_raw.py --set e422`, 38.6 MB), cached PDBe SIFTS and RCSB responses | `out/v5_templates.json` | AFDB model files; lookups offline. Without the model files, `paper_numbers.py` recomputes the classes from `v5_afdb_template_table.json` and the same cache |
+| Table 1 (full census), Sec. 6.1, 6.2, App. B.3 (214/400; 111/400; 88/141, 74/132, 52/127; 131/180; 316/520) | `experiments/e430_census_exposure.py $W` | corrected checkpoints of batches 1–12 and 400 AFDB model files (not shipped) | `results/e430/*.json` | network and unshipped inputs. `paper_numbers.py` replays every homology and template class offline from the shipped caches |
+| Sec. 4, App. B.1 (1,999/1,713/789; 881/1,698; isoform exclusions 120/918; 2,117 chains without a model) | `experiments/e430_release_flow.py $W` | corrected checkpoints of batches 1–12, stored AFDB responses (not shipped) | `results/e430/census_flow.json` | counts: `code/paper_numbers.py`, offline |
+| Sec. 7.3 (34,379/109,064 and 214/114,468 confident errors) | `code/paper_numbers.py` | both ledgers | stdout | offline |
 | Fig. 3 of the earlier revision (not in the final paper; its numbers are in Table 1) | `python -I paper/arxiv/verification/make_figures_rev3.py $W` | `out/v2…`, `out/v5…` | `paper/arxiv/figures/rev3/f3_exposure.pdf` | offline |
 | Sec. 4 (Model versions): post-2022 model types (93 files: 6 ColabFold v1.5.2, 87 AlphaFold Monomer v2.0; no ColabFold model among the 85 proteins of the exposure comparison) | `python -I code/tools/extract_e421_model_table.py data/derived _work/data/e427/e421_raw data/derived/results/e427/e421_relabel/afdb_model_table.json` (from the repo root); counts: `code/paper_numbers.py` | the AFDB files of the post-2022 relabel (`fetch_raw.py --set e421relabel`) | `afdb_model_table.json` | AFDB files for the table; counts offline |
 | Sec. 6.3 exposure effect (40 vs 45 proteins; 0.016 [0.003, 0.032] …) | `python -I paper/arxiv/verification/v6_exposure_effect.py $W rerun/v6.json` | `results/e427/e421_relabel/census_results.json`, `out/v2`, `out/v2c` | `out/v6_exposure_effect.json` | offline. V6 reads `out/v2…` and `out/v2c…` from the `out/` directory next to the script, not from the root argument: run the work-root copy so that both point to the same tree |
@@ -244,7 +254,13 @@ row reached the label ledger (`summary.ledger_rows == 0`). The registered
 script is kept byte-identical and does not test this;
 `code/paper_numbers.py` does (check "receipt: ledger_rows == 0").
 
-### Verified for this release (2026-10-09)
+### Verified for revision 8 (2026-12-30)
+
+`paper_numbers.py` 289/289 (214 RECOMPUTED, 51 RECONCILED, 24 RE-READ) and
+`reproduce_p5.py` ALL MATCH, both offline. Revision 8 added section `rev8()`
+(54 checks) and dropped one check of a number no longer in the paper.
+
+### Verified for the October release (2026-10-09)
 
 Offline (network namespace disabled), from a copy of the release tree:
 `paper_numbers.py` 208/208 (147 RECOMPUTED, 43 RECONCILED, 18 RE-READ) at revision 4; revision 6 added 12 checks (section `rev6()`: census flow, ATLAS network errors, sample composition, confident-error counts, template chain names, the post-2022 protein no longer scored), and revision 7 added 16 (section `rev7()`: the two published evaluations of Section 6.4); 236/236 pass;
@@ -287,17 +303,18 @@ reproduced the reviewer's cross-check output exactly (494 of 495 segments).
 
 - **Full batch-4 evaluation artifacts** (`results/e422/evals/` and
   `results/e427/evals/e422_batch04_evaluation.json`). Besides P5 they contain
-  sections (pLDDT bins, six-bin floor table, decided grid) that feed the
-  registered predictions P6/P7, which stay blind until the census's batch-8
-  evaluation. `data/derived/p5_batch04_outcomes.json` holds only the P5-90/P5-95
+  sections (pLDDT bins, six-bin floor table, decided grid) that feed the registered predictions P6/P7, which were evaluated at batch 8 in
+  November 2026 and are reported separately. `data/derived/p5_batch04_outcomes.json` holds only the P5-90/P5-95
   outcome blocks, `bound_at_batch`, the stored canonical digest and the file
   SHA-256, extracted by key selection (`code/tools/extract_p5_outcomes.py`).
   The `.ots` proofs of both full artifacts are included; their stamped digests
   equal the `file_sha256` values in that extract. The execution receipts and
   binding-state sidecars contain no binned quantities and are included. The
-  full artifacts will be released after the census closes (batch 12, late
-  November 2026). The authors have not computed pLDDT-conditional coverage on
-  the released ledgers.
+  census has now closed; these artifacts will be released with the report of
+  those predictions.
+- **Per-residue tables of batches 5-12** and the later evaluations belong to
+  that report. Here `results/e430/census_flow.json` gives the scored and
+  excluded chains of all 12 batches without scores.
 - **Raw third-party files** (about 405 MB of e422 source bytes, including the
   38.6 MB of AFDB model files V5 reads, plus the e420 and e421 source bytes):
   re-fetch with `data/fetch/fetch_raw.py`. The template information V5 takes
@@ -364,6 +381,18 @@ reproduced the reviewer's cross-check output exactly (494 of 495 segments).
   import. Run it only deliberately, never import it.
 - `e422_dispatch.py` is a refuse-to-run tombstone; registered dispatch runs
   through `e423_dispatch.py` (see `registrations/e423_dispatch_repair_record_20260910.md`).
+
+- **Two notes on the 12-batch outputs (e430).** In `results/e430/stats.json` the
+  list `no_same_accession_but_same_protein_template` has nine accessions because
+  it includes the two unresolved proteins (A6ZSR0, Q4Q5L3). The paper's seven
+  come from requiring zero same-accession hits; `paper_numbers.py` derives them.
+  Three successful search receipts have no matching body in the cache, which
+  keeps one response per distinct request; every class still replays from it.
+  The registration (section 2) gives a wrong reason for the isoform exclusions;
+  `audits/e430/e430_results.md` has the correct one (our selection rule).
+  The audit counts 118 date ties and three identical-sequence pairs, the paper
+  117 and two: the audit's count includes Q6KC79, where two isoforms tie with
+  each other, and a pair in which only one protein was scored.
 
 ## OpenTimestamps proofs
 

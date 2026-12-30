@@ -75,7 +75,8 @@ values (0.894493 / 0.945578) are the same under either form.
 ### Warning: blinding of the preregistered census
 
 None of these files contains the pLDDT-binned results of the preregistered
-census, which remain blind until its batch-8 evaluation. `verify_digests.py`
+census. Those predictions were evaluated at batch 8 in November 2026 and are
+reported separately. `verify_digests.py`
 prints, besides the P5 fields, the binding *status strings* of the non-P5
 predictions recorded in an evaluation artifact. Do not run it on an
 evaluation or binding artifact from batch 8 or later before those
@@ -83,3 +84,11 @@ predictions have been evaluated and released. The post-2022 (e421) census
 is exploratory and not blinded; its pLDDT-binned error rates (computed by
 `independent_e421_audit.py`, `code/paper_numbers.py` and the e427 relabel)
 are reported in the paper.
+
+## `e430/`: exposure over all 12 batches
+
+`e430_results.md` is the results write-up, `audit_e430.md` the independent
+audit (PASS-with-notes) and `audit_e430.py` its script, written without
+importing the study code. The script reads the project repository (path in its
+header), including checkpoints of batches 5-12 that are not shipped here, so it
+is included for inspection. `code/paper_numbers.py` replays the classes offline.

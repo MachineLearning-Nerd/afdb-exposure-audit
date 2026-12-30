@@ -27,13 +27,15 @@ the paper at the paper's printed precision and with stored outputs at 1e-12
 4-decimal values). Dates, design parameters and the timeline in the paper's
 appendix are not checked unless a stored receipt records them.
 
-Blinding: pLDDT is read from the preregistered census ledgers only (a) as
+Use of pLDDT: it is read from the preregistered census ledgers only (a) as
 the registered P5 eligibility filter (0 <= pLDDT < 100.01) and (b) as the
 per-chain median pLDDT of the Table 2 screen and of the 9qj6 chain, both
-reported in the paper. No pLDDT-binned or pLDDT-conditional coverage,
-Mondrian or CQR quantity is computed for the census. pLDDT-binned error
-rates are computed only for the exploratory post-2022 (e421) census, as in
-the paper.
+reported in the paper, and (c) for the descriptive count of confident errors
+(pLDDT >= 90 and lDDT < 0.60) in batches 1-4, added on 2026-12-30 after the
+registered predictions within pLDDT bands had been evaluated (November 2026).
+No pLDDT-conditional coverage, Mondrian or CQR quantity is computed for the
+census; those results are reported separately. For batches 5-12 only the list
+of scored and excluded chains is shipped, without lDDT or pLDDT values.
 
 Usage: python -I code/paper_numbers.py [<derived_root>]   (default: data/derived)
 Exit status 0 iff every expected check ran and passed; 1 if a check failed;
@@ -53,7 +55,7 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import spearmanr
 
-EXPECTED_CHECKS = 236
+EXPECTED_CHECKS = 289
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("data/derived")
 AUD = ROOT.resolve().parent.parent / "audits"   # <release>/audits next to <release>/data/derived
 VER = "paper/arxiv/verification"
@@ -604,14 +606,11 @@ def homology():
     for c, n, p in (("SAME_ACCESSION", 78, 56.5), ("SEQ95", 9, 6.5), ("SEQ30", 41, 29.7), ("NOVEL", 10, 7.2)):
         check("RECOMPUTED", "Tab1", f"homology class {c}", f"{n} ({p}%)", f"{tc[c]} ({pct(tc[c], len(rec))}%)", src)
     close_n = tc["SAME_ACCESSION"] + tc["SEQ95"]
-    check("RECOMPUTED", "Sec6", "same accession or >= 95% (abstract: 87, 63%)", "87 (63.0%)",
+    check("RECOMPUTED", "Sec6", "October analysis: same accession or >= 95% (87, 63%)", "87 (63.0%)",
           f"{close_n} ({pct(close_n, len(rec))}%)", src)
-    check("RECOMPUTED", "Sec6", "relative at >= 30%", "128 (92.8%)",
-          f"{len(rec) - tc['NOVEL']} ({pct(len(rec) - tc['NOVEL'], len(rec))}%)", src)
     check("RECOMPUTED", "Sec6", "unresolved homology queries (census)", 0, tc["QUERY_FAILED"], src)
-    check("RECOMPUTED", "Abs", "rounded shares: close 63%, none at 30% 7%, relative at 30% 93%", "63/7/93",
-          f"{round(100 * close_n / len(rec))}/{round(100 * tc['NOVEL'] / len(rec))}/"
-          f"{round(100 * (len(rec) - tc['NOVEL']) / len(rec))}", src)
+    check("RECOMPUTED", "Sec6.1", "October analysis, rounded shares: close 63%, none at 30% 7%", "63/7",
+          f"{round(100 * close_n / len(rec))}/{round(100 * tc['NOVEL'] / len(rec))}", src)
     check("RECOMPUTED", "Sec4", "post-2022 census proteins in the homology search (64 + 22)", 86,
           len(e421_ok) + len(new_b), "e421 census + relabel")
     check("RECOMPUTED", "Sec7.1", "K7PQ54 UniProt sequence length", 507, cls2["K7PQ54"]["seq_len"], "UniProt cache")
@@ -687,7 +686,7 @@ def templates():
     src = "template table + PDBe/RCSB cache"
     for c, n, p in (("SAME_ACC", 45, 32.6), ("OTHER", 88, 63.8), ("UNRESOLVED", 5, 3.6)):
         check("RECOMPUTED", "Tab1", f"template class {c}", f"{n} ({p}%)", f"{t[c]} ({pct(t[c], len(roster))}%)", src)
-    check("RECOMPUTED", "Abs", "same-protein template share, rounded", "33%", f"{round(100 * t['SAME_ACC'] / len(roster))}%",
+    check("RECOMPUTED", "Sec6.2", "October analysis: same-protein template share, rounded", "33%", f"{round(100 * t['SAME_ACC'] / len(roster))}%",
           src)
     nt = [len(tab[a]["templates"]) for a in roster]
     check("RECOMPUTED", "Sec6", "templates per model (min / max)", "4/4", f"{min(nt)}/{max(nt)}", "template table")
@@ -1214,6 +1213,227 @@ def rev7():
           st["T"]["S4_median_rmsd_by_class"]["NOVEL"], "results/e428/stats.json")
 
 
+def rev8():
+    """Revision 8: exposure over all 12 batches, census flow, isoform exclusions (Sec. 4, 6, 7.3, App. B; e430)"""
+    flow = load("results/e430/census_flow.json")
+    prot = load("results/e430/proteins.json")
+    excl = load("results/e430/excluded.json")
+    st = load("results/e430/stats.json")
+    bs = [flow["batches"][str(b)] for b in range(1, 13)]
+    seg = {tuple(k) for b in bs for k in b["scored_chain_segments"]}
+    first = {}
+    for i, b in enumerate(bs, 1):
+        for k in b["scored_chain_segments"]:
+            first.setdefault(k[2], i)
+    accs = sorted(first)
+    src = "results/e430/census_flow.json"
+    check("RECOMPUTED", "Sec4", "12 batches: entries enumerated/mapped/scored", "1999/1713/789",
+          f"{sum(b['census_entries'] for b in bs)}/{sum(b['entries_with_mappings'] for b in bs)}/{len({k[0] for k in seg})}", src)
+    check("RECOMPUTED", "Sec4", "12 batches: accession-entry pairs/chain segments/proteins", "881/1698/400",
+          f"{len({(k[2], k[0]) for k in seg})}/{len(seg)}/{len(accs)}", src)
+    own = {(r["entry"], r["chain"], r["accession"]) for r in S["corr"]}
+    reconcile("Sec4", "flow file, batches 1-4: scored chain segments equal the corrected ledger",
+              sorted(tuple(k) for b in bs[:4] for k in b["scored_chain_segments"]), sorted(own), src)
+    mf = Counter(c for b in bs for _, c in b["mapping_failures"])
+    check("RECOMPUTED", "AppB1", "entries without a SIFTS mapping / unparsed mapping", "281/5",
+          f"{mf['E422_MAPPING_UNAVAILABLE']}/{mf['E422_MAPPING_PARSE_FAILED']}", src)
+    check("RECOMPUTED", "AppB1", "batches 1-4: entries without a SIFTS mapping", 44,
+          sum(c == "E422_MAPPING_UNAVAILABLE" for b in bs[:4] for _, c in b["mapping_failures"]), src)
+
+    def failures(rows):
+        """(distinct chains with no admitted model, SIFTS segments: C-alpha, aligned, identity, reference file)"""
+        n = Counter(r[3] for r in rows)
+        absent = {tuple(r[:3]) for r in rows if r[3] == "E422_ABSENT_FROM_SNAPSHOT"}
+        return absent, "/".join(str(n[c]) for c in (
+            "E422_REF_INSUFFICIENT_CA", "E422_INSUFFICIENT_ALIGNED", "E427_SEQUENCE_IDENTITY_FAILED",
+            "E422_REF_CIF_FETCH_FAILED"))
+    old = [[x["entry"], x["chain"], x["accession"], x["code"]] for b in (1, 2, 3, 4)
+           for x in load(f"results/e422/batches/e422_batch0{b}_checkpoint.json")["exclusions"]["triple_failures"]]
+    absent, rest = failures([r for b in bs for r in b["sifts_segment_failures"]])
+    absent4, rest4 = failures([r for b in bs[:4] for r in b["sifts_segment_failures"]])
+    absent0, rest0 = failures(old)
+    check("RECOMPUTED", "AppB1", "chains without an admitted model (12 batches/1-4/1-4 original)", "2117/304/301",
+          f"{len(absent)}/{len(absent4)}/{len(absent0)}", src)
+    check("RECOMPUTED", "AppB1", "SIFTS segments: C-alpha/aligned/identity/no file (12 batches)", "62/9/2/8", rest, src)
+    check("RECOMPUTED", "AppB1", "  ... batches 1-4 corrected; original", "17/5/0/8; 17/9/0/0", f"{rest4}; {rest0}", src)
+    check("RECOMPUTED", "AppB1", "distinct PDB chains without an admitted model (12 batches)", 2114,
+          len({t[:2] for t in absent}), src)
+    # isoform exclusions
+    adm, listed = flow["admitted_accession"], flow["afdb_models_listed"]
+    iso = {a for a, v in adm.items() if v != a}
+    gone = {t[2] for t in absent}
+    check("RECOMPUTED", "Sec4", "isoform admitted: proteins (chains), 12 batches", "120 (918)",
+          f"{len(iso & gone)} ({sum(t[2] in iso for t in absent)})", src)
+    check("RECOMPUTED", "Sec4", "isoform admitted: proteins (chains), batches 1-4", "32 (211)",
+          f"{len({t[2] for t in absent4} & iso)} ({sum(t[2] in iso for t in absent4)})", src)
+    check("RECOMPUTED", "Sec4", "scored proteins with an isoform admitted / with an isoform listed", "0/0",
+          f"{len(iso & set(accs))}/{sum(any(m[0] != a for m in listed[a]) for a in accs)}", src)
+    check("RECOMPUTED", "Sec4", "isoform admitted: distinct PDB chains, 12 batches", 915,
+          len({t[:2] for t in absent if t[2] in iso}), src)
+    lost = {a for a in gone if a not in first}
+    check("RECOMPUTED", "Sec6.1", "proteins never scored for want of a model: all / not isoform", "180/60",
+          f"{len(lost)}/{len(lost - iso)}", src)
+    rel = Counter()
+    for a in iso:
+        day = {m[0]: min(x[2] for x in listed[a] if x[0] == m[0]) for m in listed[a]}
+        rel["no canonical" if a not in day else "same date" if day[a] == day[adm[a]] else
+            "isoform older" if day[adm[a]] < day[a] else "canonical older"] += 1
+    check("RECOMPUTED", "AppB1", "isoform vs canonical creation date: same/isoform older/no canonical", "117/2/1",
+          f"{rel['same date']}/{rel['isoform older']}/{rel['no canonical']}", src)
+    rule = {a: min(listed[a], key=lambda m: (m[2], m[1]))[0] for a in iso}
+    reconcile("Sec4", "earliest date, then model name, selects the admitted isoform for all 120",
+              {a: adm[a] for a in iso}, rule, src)
+
+    # homology classes, replayed query by query
+    cache = Cache("data/e430/homology/http")
+    seqs = {}
+
+    def replay(names):
+        out = {}
+        for a in names:
+            s_, body = cache.get("GET", f"https://rest.uniprot.org/uniprotkb/{a}.fasta")
+            seqs[a] = "".join(x.strip() for x in body.splitlines()[1:]) if s_ == 200 and body.startswith(">") else None
+            out[a] = exposure(cache, a, seqs[a], CUTOFF)
+        return out
+    hom, hx = replay(accs), replay(sorted(lost))
+    src = "e430 RCSB/UniProt cache replay"
+    tc = Counter(r["class"] for r in hom.values())
+    for c, p in (("SAME_ACCESSION", "188 (47.0%)"), ("SEQ95", "26 (6.5%)"), ("SEQ30", "143 (35.8%)"),
+                 ("NOVEL", "41 (10.2%)"), ("QUERY_FAILED", "2 (0.5%)")):
+        check("RECOMPUTED", "Tab1", f"12 batches: homology class {c}", p, f"{tc[c]} ({100 * tc[c] / len(hom):.1f}%)", src)
+    is_close = lambda r: r["class"] in ("SAME_ACCESSION", "SEQ95")  # noqa: E731
+    n_close = sum(map(is_close, hom.values()))
+    check("RECOMPUTED", "Tab1", "12 batches: close relative (abstract: 54%)", "214 (53.5%)",
+          f"{n_close} ({100 * n_close / len(hom):.1f}%)", src)
+    blk = lambda lo, hi: [a for a in accs if lo <= first[a] <= hi]  # noqa: E731
+    check("RECOMPUTED", "Sec6.1", "close relative by batch of first score, 1-4/5-8/9-12", "88/141 (62%), 74/132 (56%), 52/127 (41%)",
+          ", ".join(f"{sum(is_close(hom[a]) for a in b)}/{len(b)} ({round(100 * sum(is_close(hom[a]) for a in b) / len(b))}%)"
+                    for b in (blk(1, 4), blk(5, 8), blk(9, 12))), src)
+    failed = sorted(a for a, r in hom.items() if r["class"] == "QUERY_FAILED")
+    check("RECOMPUTED", "Sec6.1", "unresolved proteins, all with same-protein entries; count if included", "A6ZSR0,Q4Q5L3; 216",
+          f"{','.join(failed)}; {n_close + sum(bool(hom[a]['same_accession']) for a in failed)}", src)
+    check("RECOMPUTED", "Sec6.1", "excluded proteins with a close relative / total", "131/180 (73%)",
+          f"{sum(map(is_close, hx.values()))}/{len(hx)} ({round(100 * sum(map(is_close, hx.values())) / len(hx))}%)", src)
+    a_iso, a_oth = [hx[a] for a in lost & iso], [hx[a] for a in lost - iso]
+    check("RECOMPUTED", "Sec6.1", "same protein among 120 isoform exclusions; close among other 60", "102 (85%); 29",
+          f"{sum(r['class'] == 'SAME_ACCESSION' for r in a_iso)} "
+          f"({round(100 * sum(r['class'] == 'SAME_ACCESSION' for r in a_iso) / len(a_iso))}%); {sum(map(is_close, a_oth))}", src)
+    plus = n_close + sum(map(is_close, a_iso))
+    check("RECOMPUTED", "Sec6.1", "close relative with the 120 added back", "316/520 (61%)",
+          f"{plus}/{len(hom) + len(a_iso)} ({round(100 * plus / (len(hom) + len(a_iso)))}%)", src)
+    oct_ = {r["accession"] for r in S["orig"]}
+    check("RECOMPUTED", "Sec6.1", "original 138 on requery: close; of 3 added proteins: close", "86/138; 2/3",
+          f"{sum(is_close(hom[a]) for a in oct_)}/{len(oct_)}; "
+          f"{sum(is_close(hom[a]) for a in blk(1, 4) if a not in oct_)}/{sum(a not in oct_ for a in blk(1, 4))}", src)
+    twins = defaultdict(list)
+    for a in accs:
+        if seqs[a]:
+            twins[seqs[a]].append(a)
+    check("RECOMPUTED", "AppB3", "scored accessions with identical sequences", "P61964=P61965,P66936=P66937",
+          ",".join(sorted("=".join(v) for v in twins.values() if len(v) > 1)), "e430 UniProt cache")
+    keep = ("class", "same_accession", "seq95", "seq30")
+    reconcile("Tab1", "proteins.json and excluded.json homology classes and hit counts equal the replay",
+              [{a: [r["homology"].get(k) for k in keep] for a, r in prot.items()},
+               {a: [r.get(k) for k in keep] for a, r in excl.items()}],
+              [{a: [r.get(k) for k in keep] for a, r in t.items()} for t in (hom, hx)], "results/e430")
+
+    # templates: per-model lists from proteins.json, PDBe and RCSB lookups from the cache
+    tcache = Cache("data/e430/templates/http")
+    look = {}
+    for pid in sorted({t["pdb_id"] for r in prot.values() for t in r["template"]["templates"]}):
+        s1, b1 = tcache.get("GET", f"https://www.ebi.ac.uk/pdbe/api/mappings/uniprot/{pid.lower()}")
+        up = (json.loads(b1).get(pid.lower(), {}).get("UniProt") or {}) if s1 == 200 else None
+        s2, b2 = tcache.get("GET", f"https://data.rcsb.org/rest/v1/core/entry/{pid.upper()}")
+        day = (json.loads(b2)["rcsb_accession_info"]["initial_release_date"] or "")[:10] if s2 == 200 else None
+        look[pid] = (up, day)
+    tem, chain = {}, {}
+    for a, r in prot.items():
+        ts, hit, hitc = r["template"]["templates"], False, False
+        for t in ts:
+            for k, v in (look[t["pdb_id"]][0] or {}).items():
+                if k.split("-")[0] == a:
+                    hit = True
+                    hitc |= t["chain"] in {m["chain_id"] for m in v["mappings"]}
+        open_ = any(look[t["pdb_id"]][0] is None for t in ts)
+        tem[a], chain[a] = ("SAME_ACC" if h else "UNRESOLVED" if open_ else "OTHER" for h in (hit, hitc))
+    src = "AFDB template lists + e430 PDBe/RCSB cache"
+    tt = Counter(tem.values())
+    for c, p in (("SAME_ACC", "111 (27.8%)"), ("OTHER", "256 (64.0%)"), ("UNRESOLVED", "33 (8.2%)")):
+        check("RECOMPUTED", "Tab1", f"12 batches: template class {c}", p, f"{tt[c]} ({100 * tt[c] / len(tem):.1f}%)", src)
+    check("RECOMPUTED", "Sec6.2", "same-protein template at the level of the named chain", 108,
+          sum(v == "SAME_ACC" for v in chain.values()), src)
+    check("RECOMPUTED", "Sec6.2", "template entries without a SIFTS mapping", 49,
+          sum(u is None for u, _ in look.values()), src)
+    check("RECOMPUTED", "Sec6.2", "matching template entry, batches 1-4 (corrected mapping, December)", "46/141",
+          f"{sum(tem[a] == 'SAME_ACC' for a in blk(1, 4))}/{len(blk(1, 4))}", src)
+    named = {a: {k.split("-")[0] for t in prot[a]["template"]["templates"]
+                 for k, v in (look[t["pdb_id"]][0] or {}).items() if t["chain"] in {m["chain_id"] for m in v["mappings"]}
+                 and any(q.split("-")[0] == a for q in look[t["pdb_id"]][0])} for a in tem
+             if tem[a] == "SAME_ACC" and chain[a] != "SAME_ACC"}
+    check("RECOMPUTED", "AppB3", "entry matches, named chain does not: chain of another protein / no such chain",
+          "O55029,Q6B856/Q5UE59", f"{','.join(sorted(a for a, v in named.items() if v))}/"
+          f"{','.join(sorted(a for a, v in named.items() if not v))}", src)
+    check("RECOMPUTED", "AppB3", "distinct template entries / with a release date", "1278/1271",
+          f"{len(look)}/{sum(bool(d) for _, d in look.values())}", src)
+    nt = Counter(len(r["template"]["templates"]) for r in prot.values())
+    check("RECOMPUTED", "AppB3", "models listing 4/3/2 templates", "398/1/1", f"{nt[4]}/{nt[3]}/{nt[2]}", src)
+    days = [d for _, d in look.values() if d]
+    check("RECOMPUTED", "AppB3", "template release range", "1985-11-08 to 2021-02-03", f"{min(days)} to {max(days)}", src)
+    check("RE-READ", "Sec4", "model software, 12 batches", "AlphaFold Monomer v2.0 model: 400",
+          ", ".join(f"{k}: {v}" for k, v in Counter("; ".join(r["template"]["model_group"]) for r in prot.values()).items()),
+          "results/e430/proteins.json (AFDB files)")
+    xt = Counter((hom[a]["class"], tem[a]) for a in accs)
+    check("RECOMPUTED", "Sec6.2", "same-protein hit: same-protein template/other only/unresolved", "102/80/6",
+          "/".join(str(xt["SAME_ACCESSION", c]) for c in ("SAME_ACC", "OTHER", "UNRESOLVED")), src)
+    extra = sorted(a for a in accs if tem[a] == "SAME_ACC" and hom[a]["class"] != "SAME_ACCESSION" and a not in failed)
+    check("RECOMPUTED", "AppB3", "same-protein template without a same-protein hit",
+          "A0A0H2XFD1,A5K9S0,A8J8W0,P0CL55,Q5UE59,Q9F0J8,Q9XB24", ",".join(extra), src)
+    check("RECOMPUTED", "Sec6.2", "  ... of these with no hit at >=30%", "Q9F0J8",
+          ",".join(a for a in extra if hom[a]["class"] == "NOVEL"), src)
+    v5 = load(f"{VER}/out/v5_templates.json")["results"]["per_accession"]
+    moved = sorted(a for a, r in v5.items() if r["template_class"] != tem[a])
+    check("RECOMPUTED", "Sec6.2", "models classified in October and now unresolved", "E4QTC1,Q2G0P5,Q5B9S0",
+          ",".join(a for a in moved if tem[a] == "UNRESOLVED") if all(tem[a] == "UNRESOLVED" for a in moved) else MISSING, src)
+    reconcile("Tab1", "proteins.json template classes (entry and chain level) equal the replay",
+              {a: [r["template"]["class"], r["template"]["class_chain"]] for a, r in prot.items()},
+              {a: [tem[a], chain[a]] for a in prot}, "results/e430/proteins.json")
+    reconcile("Tab1", "stats.json class counts equal the replay",
+              [st["homology"], st["template"], st["template_chain_level"], st["excluded"]["homology"], st["close"]],
+              [dict(tc), dict(tt), dict(Counter(chain.values())), dict(Counter(r["class"] for r in hx.values())), n_close],
+              "results/e430/stats.json")
+
+    med = [statistics.median(r["plddt"] for r in S[k] if (r["entry"], r["chain"], r["accession"]) == ("9qj6", "A", "K7PQ54"))
+           for k in ("orig", "corr")]
+    check("RECOMPUTED", "Fig1", "9qj6 A median pLDDT over original / corrected pairs", "98.4/98.5",
+          f"{med[0]:.1f}/{med[1]:.1f}", "results/{e422,e427}/batches")
+
+    # confident errors in batches 1-4, and the four SIFTS segments without a score
+    def conf(rows):
+        hi = [r for r in rows if fin(r.get("lddt")) and fin(r.get("plddt")) and r["plddt"] >= 90]
+        bad = sum(r["lddt"] < 0.60 for r in hi)
+        return f"{bad}/{len(hi)} ({100 * bad / len(hi):.{1 if bad > 1000 else 2}f}%)"
+    check("RECOMPUTED", "Sec7.3", "confident errors, original mapping", "34379/109064 (31.5%)", conf(S["orig"]), "results/e422/batches")
+    check("RECOMPUTED", "Sec7.3", "confident errors, corrected mapping", "214/114468 (0.19%)", conf(S["corr"]), "results/e427/batches")
+    per = load(f"{VER}/out/v7_trigger_prevalence.json")["per_accession"]
+    have = Counter(a for _, _, a in {(r["entry"], r["chain"], r["accession"]) for r in S["orig"]})
+    check("RECONCILED", "Sec7.3", "SIFTS segments without an original score, by protein", "C0PF72 3, Q8DJI1 1",
+          ", ".join(f"{a} {v['segments'] - have[a]}" for a, v in sorted(per.items()) if v["segments"] != have[a]),
+          "out/v7 per_accession x results/e422")
+    back = {(r["entry"], r["chain"]) for r in S["corr"] if r["accession"] == "C0PF72"} - {
+        (r["entry"], r["chain"]) for r in S["orig"] if r["accession"] == "C0PF72"}
+    check("RECOMPUTED", "Sec7.3", "C0PF72 chains scored only after correction", "9tbo B, 9tbo D, 9tbp B",
+          ", ".join(f"{e} {c}" for e, c in sorted(back)), "results/{e422,e427}/batches")
+    # ATLAS isoform records
+    man = load("results/e420/source_availability_manifest.json")["rows"]
+    inc = {a for r in man if r["inclusion_status"] == "included" for a in r["accessions"]}
+    bad = [r for r in man if r.get("failure_code") == "afdb_accession_mismatch"]
+    names = {a for r in bad for a in r["accessions"]} - inc
+    check("RECOMPUTED", "AppB1", "ATLAS: isoform records excluded (proteins not otherwise kept)", "27 (26)",
+          f"{len(bad)} ({len(names)})", "e420 manifest rows")
+    check("RECOMPUTED", "AppB1", "ATLAS: training-eligible share, bounds", "88.5% to 91.4%",
+          f"{pct(791, 868 + len(names))}% to {pct(791 + len(names), 868 + len(names))}%", "e420 manifest rows")
+
+
 def run_section(fn):
     print(f"\n# {fn.__doc__}")
     try:
@@ -1231,8 +1451,8 @@ def main():
         print(f"derived root not found: {ROOT}")
         return 2
     needs = {trigger: "orig", homology: "orig", templates: "class", effect: "class", coverage: "orig",
-             crosscheck: "orig"}
-    for fn in (atlas, ledgers, trigger, homology, templates, effect, post2022, coverage, crosscheck, rev6, rev7):
+             crosscheck: "orig", rev8: "orig"}
+    for fn in (atlas, ledgers, trigger, homology, templates, effect, post2022, coverage, crosscheck, rev6, rev7, rev8):
         if fn in needs and needs[fn] not in S:
             ERRORS.append(f"{fn.__name__}: not run (a prerequisite section failed)")
             print(f"\nERROR | {fn.__name__} not run: a prerequisite section failed")

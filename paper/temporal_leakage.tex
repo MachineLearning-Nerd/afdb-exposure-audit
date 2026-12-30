@@ -19,147 +19,116 @@ Samma Labs\\
 \texttt{dinesh@sammalabs.io}
 }
 
+\date{30 December 2026}
 \begin{document}
 \maketitle
 
 \begin{abstract}
-Comparisons of AlphaFold Database models with experimental structures underpin
-knowledge of pLDDT, AlphaFold's predicted local distance difference test
-(lDDT). Two problems can distort them silently: exposure, when the reference
-or a close relative was available to the model in training or as a template,
-and wrong residue correspondence, when residues are paired with wrong
-reference atoms. Of 868 ATLAS proteins, 91\% had no reference released after
-AlphaFold2's training cutoff. In the first four batches of a preregistered
-census of X-ray PDB entries released after 2026-09-11, 87 of 138 proteins
-(63\%) had a same-protein or $\ge$95\%-identical structure predating the
-cutoff, and 45 models (33\%) were given a same-protein template. In an
-exploratory census, proteins with such relatives had slightly higher lDDT and
-pLDDT and no detectable difference in confident errors (pLDDT $\ge$ 90, lDDT
-$<$ 0.60). In a published date-split test set, at least 30 of 82 chains had
-such a relative; in a published template-free comparison, accuracy was not
-clearly higher with one. For some chains our pipeline mapped residues in label
-numbering but read atoms by author numbering. Correction changed the median
-lDDT of 188 of 488 chain segments and removed spurious confident errors
-mimicking overconfidence. A preregistered test of conformal intervals for
-lDDT, which does not use pLDDT, failed on original values; we withdraw that
-outcome. A rerun registered after the error and a preliminary result were
-known meets the rule on corrected values: mean coverage 0.8945 and 0.9456 at
-nominal 0.90 and 0.95 (thresholds 0.8914 and 0.9449).
+A newly released structure can make a familiar protein look like a
+new test for AlphaFold. Exposure means the reference or a close relative was available during training or supplied as a template.
+An error in residue correspondence can make an accurate prediction
+look poor by pairing experimental atoms with the wrong residues.
+
+Across 12 batches of X-ray PDB entries (September to November 2026),
+214 of 400 proteins (54\%) had a close relative by AlphaFold2's training cutoff. This means the same protein or a match with at least 95\%
+identity over the aligned region. Of 400 AlphaFold Database models, 111 listed a template entry containing the same protein. In the ATLAS
+simulation dataset, 91\% of 868 proteins had only training-eligible
+references. For 30 of 82 AlphaFlow test chains the protein of interest
+had a close relative (post hoc), 32 counting fusion partners. In a published template-free comparison we found no clear accuracy advantage
+for structures with a close relative.
+
+In batches 1--4 we mixed two residue numbering schemes. Among
+residues with predicted local distance difference test scores (pLDDT) of
+at least 90, correcting this cut the share with measured lDDT below 0.60
+from 31.5\% to 0.19\%. We withdraw the failed result of our preregistered coverage test because
+the error corrupted lDDT. We registered the non-blind rerun after finding
+the error and seeing a preliminary result. Mean coverage
+stayed below nominal but met the registered rule, by just 0.0007 at 0.95.
+The intervals ignore pLDDT, so the test cannot assess it.
 \end{abstract}
 
 \section{Introduction}
 \label{sec:intro}
 
+AlphaFold2 appeared to get protein K7PQ54 badly wrong despite a median
+confidence score (pLDDT) of 98.4 out of 100. Against chain~A of Protein
+Data Bank (PDB) entry 9qj6, the median score for local agreement (lDDT)
+was just 0.198 on a scale from 0 to 1.
+Our code had paired experimental atoms with the wrong residues.
+Once we corrected the pairs, the same model agreed almost perfectly
+with the experiment (median lDDT 0.993).
+
+Even when the pairs are correct, the model may already have seen the
+protein. A newly released entry can describe a protein
+whose structure has been known for years. Across 12 batches of new
+X-ray entries, 214 of 400 proteins (54\%) had a close relative
+in the PDB by AlphaFold2's training cutoff. Here a \emph{close relative} means the same protein
+or a sequence with at least 95\% identity over the aligned region.
+
 AlphaFold2 \citep{jumper2021} and the AlphaFold Protein Structure Database
-(AFDB; \citealp{varadi2022,bertoni2026}) have made predicted structures
-available for hundreds of millions of proteins. For each residue, AlphaFold
-reports a confidence score that predicts the local distance difference test
-(lDDT), a superposition-free score of local agreement between a model and a
-reference structure \citep{mariani2013}. The score is called predicted lDDT
-(pLDDT), and much of what is known about it comes from comparing AFDB models
-with other data on the same protein. Comparisons with experimental
-structures, simulations and disorder annotations ask how well pLDDT tracks
-local error \citep{jumper2021}, whether it reflects flexibility or disorder
-\citep{akdel2022,ruff2021,guo2022,saldano2022,carugo2023}, and whether
-conformal intervals built on pLDDT reach their nominal coverage
-\citep{shihab2026calpro}. Two problems can make such comparisons misleading
-without stopping the pipeline. Agreement can look too good because the model
-has seen the reference or something close to it. It can look too bad because
-model residues were paired with the wrong reference atoms.
+(AFDB, \citealp{varadi2022,bertoni2026}) have made models available for
+hundreds of millions of proteins. The local distance difference test
+(lDDT) measures agreement in distances to nearby atoms without first
+superposing the structures \citep{mariani2013}. A score near one means
+close agreement. AlphaFold2 predicts lDDT for each residue and reports
+that prediction on a 0--100 scale as pLDDT. Comparisons with experiments
+show how well pLDDT tracks local error \citep{jumper2021}.
+Studies also use simulations and disorder annotations to ask whether
+pLDDT reflects flexibility or disorder
+\citep{akdel2022,ruff2021,guo2022,saldano2022,carugo2023}.
+Other work tests how often intervals built from pLDDT contain the
+measured score \citep{shihab2026calpro}.
 
-The first problem is \emph{exposure}: the reference or a close relative
-could have informed the model, as a training example, as a
-\emph{template} (a known structure given to the network as input at
-prediction time), or as a close homologue in the training data. For some
-questions, such as describing AFDB as it is used, exposure need not invalidate the comparison.
-For others, such as accuracy on new proteins or the calibration of pLDDT on
-unseen folds, agreement with an exposed reference may reflect recall rather
-than generalisation. When the claim is generalisation beyond exposed targets, this is a form of data leakage \citep{kaufman2012,kapoor2023},
-and we call the routes by which it can enter an AFDB comparison
-\emph{exposure channels}. Structure prediction has long guarded against
-leakage through blind and time-split evaluation
-\citep{kryshtafovych2021,haas2018,jumper2021}, and recent benchmarks show
-that release-date splits alone still leak through homology
-\citep{buttenschoen2024,durairaj2024,dobson2025beta,bushuiev2024}. In a
-retrospective AFDB comparison the model is fixed and the templates it was given
-are recorded in its model file, so template exposure can be measured rather than assumed.
+To measure lDDT we need the \emph{residue correspondence}, the link
+between each experimental atom and its residue in the model.
+The model follows the protein's sequence in UniProt, a protein sequence
+database. A PDB entry in mmCIF format (macromolecular Crystallographic
+Information File) can give the same residue two numbers. The \emph{label number} (\texttt{label\_seq\_id}) follows
+the deposited sequence and the authors choose the \emph{author number}
+(\texttt{auth\_seq\_id}) \citep{westbrook2022,rcsbidentifiers,mmcifdict}.
+The Protein Data Bank in Europe (PDBe) distributes maps to UniProt
+through SIFTS (Structure Integration with Function, Taxonomy and Sequences).
+Mixing the two numbers can shift a whole stretch of residues
+(Figure~\ref{fig:mechanism}), much like the row offsets found in other
+biological analyses \citep{baggerly2009}.
 
-The second problem is \emph{residue correspondence}. Model residues are
-numbered by their position in the UniProt sequence. Reference residues are
-numbered within an entry of the Protein Data Bank (PDB), whose mmCIF
-(macromolecular Crystallographic Information File) format carries two
-schemes: a sequential \emph{label numbering} (\texttt{label\_seq\_id}) and an
-\emph{author numbering} (\texttt{auth\_seq\_id}) chosen by the depositors
-\citep{westbrook2022,rcsbidentifiers,mmcifdict}. Resources such as SIFTS
-(Structure Integration with Function, Taxonomy and Sequences), distributed by
-the Protein Data Bank in Europe (PDBe), map these numberings to UniProt
-(Section~\ref{sec:related}). Less attention has gone to what happens
-downstream when a pipeline looks atoms up in one scheme using positions given
-in the other. Forensic re-analyses in high-throughput biology have found that
-the most common errors are simple ones, such as row or column offsets
-\citep{baggerly2009}. A shifted correspondence produces numbers that look
-like results.
+To interpret agreement on new entries, we need to know about
+\emph{exposure}. The reference or a close relative may already have been
+available during training. A known structure
+may also have served as a \emph{template}, an input to the network when
+it made the prediction. Exposure need not invalidate a description of
+AFDB as researchers use it. It can introduce data leakage when the aim is
+to assess generalisation to new proteins or calibration on unseen folds
+\citep{kaufman2012,kapoor2023}. Blind tests and date cutoffs have long
+served to limit leakage \citep{kryshtafovych2021,haas2018,jumper2021},
+although related proteins can fall on opposite sides of a cutoff
+\citep{buttenschoen2024,durairaj2024,dobson2025beta,bushuiev2024}.
 
-We measure the first problem in two corpora and two published evaluations,
-and report an instance of the second from our own pipeline. Our contributions are the following.
-\begin{enumerate}\setlength{\itemsep}{1pt}
-\item A decomposition of exposure into training eligibility, template
-      exposure and homology exposure, with a measurement for each. For AFDB
-      models the template list can be read from the model file
-      (Section~\ref{sec:channels}).
-\item In ATLAS \citep{vandermeersche2024}, a molecular-dynamics corpus that
-      has been reused to train and evaluate structure-ensemble generators
-      \citep{jing2024alphaflow}, 791 of 868 proteins have only references
-      released on or before AlphaFold2's training cutoff of 2018-04-30
-      (Section~\ref{sec:atlas}).
-\item Before any of its entries had been released, we preregistered a
-      census of X-ray PDB entries released after 2026-09-11, collected in
-      weekly batches: its design, code and predictions were fixed and
-      timestamped. In its first four batches, covering releases up to
-      2026-10-04, 87 of 138 proteins already had a structure of the same
-      protein or a $\ge$95\%-identical one in the \emph{training-era PDB}
-      (entries released on or before the training cutoff), and 45 of the 138
-      AFDB models were given a same-protein template. In an earlier,
-      exploratory census of entries released after 2022-06-02, proteins with
-      such a relative had slightly higher lDDT, higher pLDDT by a larger
-      margin and a share of \emph{confident errors} (residues with pLDDT
-      $\ge$ 90 and lDDT $<$ 0.60) that we could not distinguish from that of
-      other proteins (Section~\ref{sec:homology}).
-\item In two published evaluations, at least 30 of the 82 test chains in
-      the date-split ATLAS test set of AlphaFlow \citep{jing2024alphaflow}
-      have a close relative in the training-era PDB (32 if matches to fusion
-      partners are counted). In a template-free comparison with new crystal
-      structures \citep{terwilliger2024}, high accuracy was also observed
-      among structures with no detected relative, and we found no clear
-      accuracy advantage associated with a close relative
-      (Section~\ref{sec:published}).
-\item In our census pipeline, a fallback that built the residue map in
-      label numbering while looking atoms up by author numbering shifted the
-      pairing of whole runs of residues and created residues with high pLDDT
-      and low lDDT. A preregistered prediction about the coverage of
-      conformal intervals for lDDT, which do not use pLDDT, failed on these
-      values, and we withdraw that outcome as invalid. A rerun on corrected values, registered after the error was found and after a preliminary result was known, meets the registered decision rule at both nominal levels (0.90 and 0.95), and at 0.95 exceeds its threshold by only 0.0007. We give the mechanism, how often it is triggered and the checks
-      that catch it (Section~\ref{sec:defect}, Figure~\ref{fig:mechanism}).
-\item A table of practical checks (Section~\ref{sec:recommendations}) and a
-      public release of the registrations, code and derived tables.
-\end{enumerate}
-Sections~\ref{sec:related}--\ref{sec:setup} give related work, the exposure
-channels and the methods, Sections~\ref{sec:atlas}--\ref{sec:defect} the
-results, and Sections~\ref{sec:recommendations}--\ref{sec:limitations}
-recommendations and limitations.
+We measured exposure in two collections of structures and examined
+how often close relatives occurred in two published evaluations.
+We also traced the low scores for K7PQ54 to a numbering error and repeated
+our preregistered coverage test with the corrected mapping. The checks in Table~\ref{tab:checks} show how to look
+for both problems in other comparisons.
+
+The numbering error came to light after batch~4, when we had
+collected entries released through \mbox{2026-10-04}. We paused collection on 7~October to correct the mapping and rerun
+a test of how often prediction intervals contained the measured lDDT.
+The rerun finished on 9~October, before collection resumed on
+11~October 2026. We therefore kept batches 1--4 for the correction study and coverage
+test. The main exposure estimates use all 12 batches with the corrected
+mapping.
 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=0.94\textwidth]{rev4/f1_mechanism.pdf}
-\caption{How the numbering fallback shifted PDB entry 9qj6, chain~A
-(protein K7PQ54). Its SIFTS segment, a contiguous stretch mapped to UniProt
-(Section~\ref{sec:setup}), begins at an
-unobserved residue (dashed box), so its starting author number is missing and
-our code built the residue map from label numbers. It then looked atoms up by
-author number, which runs 34 ahead of label numbering, so the residue with
-author number~36 was paired with UniProt position~70 instead of~36. Under
-this shift the chain's median lDDT was 0.198 at a median pLDDT of 98.4. With
-the mapping fixed it was 0.993.}
+\caption{How the numbering error shifted chain~A of entry 9qj6 (K7PQ54).
+The first residue in the stretch that SIFTS, the PDB-to-UniProt map,
+assigns to this protein was unobserved
+(dashed box), so it had no author number. Our code built the map with
+label numbers but looked up atoms by author numbers, which ran 34 ahead.
+It paired the atom numbered~36 with UniProt position~70 instead of~36.
+For the original pairs, median pLDDT was 98.4 and median lDDT 0.198.
+For the corrected pairs, the medians were 98.5 and 0.993.}
 \label{fig:mechanism}
 \end{figure}
 
@@ -170,11 +139,9 @@ the mapping fixed it was 0.993.}
 cause of irreproducible results in machine-learning-based science
 \citep{kaufman2012,kapoor2023}. Biology has its own guidance on validation
 and data splitting \citep{walsh2021dome,whalen2022} and tools for splitting
-biomolecular data by similarity \citep{joeres2025datasail}. In structural
-biology, standard train--test splits leak through sequence and structural
+biomolecular data by similarity \citep{joeres2025datasail}. Standard train--test splits leak through sequence and structural
 similarity in protein--ligand affinity prediction
-\citep{li2017jcim,volkov2022,li2024lppdbbind,graber2025}, and date-based or
-metadata-based splits leave similar overlap in docking
+\citep{li2017jcim,volkov2022,li2024lppdbbind,graber2025}. Splits by date or metadata leave similar overlap in docking
 \citep{buttenschoen2024} and protein--protein interaction benchmarks
 \citep{bushuiev2024,kovtun2024pinder}. \citet{skrinjar2025} report that
 protein--ligand co-folding methods ``largely memorize ligand poses from their
@@ -187,30 +154,30 @@ benchmark sets with sequence and structure filters \citep{dobson2025beta}.
 \citet{terwilliger2024} compared AlphaFold predictions made without PDB
 templates with new crystal structures. AlphaFold's predictions of
 fold-switched conformations have been traced to memorised training
-structures \citep{chakravarty2024}, and retraining with parts of fold space
+structures \citep{chakravarty2024}. Retraining with parts of fold space
 withheld shows that generalisation survives large omissions but varies with
 what is withheld \citep{ahdritz2024}.
 
 \paragraph{Residue correspondence.} The Worldwide PDB (wwPDB) remediated the
 archive to address inconsistencies introduced over the years
 \citep{henrick2008}. Mapping PDB chains to UniProt has long been non-trivial
-\citep{martin2005}. SIFTS provides residue-level mappings between the two
-\citep{velankar2013,dana2019}, records them in label numbering, and in
-author numbering where residues were observed, and documents
-the complications added by missing residues, insertions, expression tags and
-linkers \citep{choudhary2023sifts}. Standard sequence alignments often
+\citep{martin2005}. SIFTS provides residue-level mappings in label numbering and, for
+observed residues, in author numbering \citep{velankar2013,dana2019}.
+Missing residues, insertions, expression tags and linkers complicate the mapping \citep{choudhary2023sifts}. Standard sequence alignments often
 misalign the regions next to unobserved residues \citep{velankar2013}.
 PDBrenum renumbers PDB files to match UniProt \citep{faezov2021pdbrenu}.
-Where these resources address how to map residues correctly, we document
-what one mapping mistake does to a downstream analysis.
+
 
 \paragraph{Conformal prediction for structure.} Split conformal prediction
 gives finite-sample marginal coverage under exchangeability
-\citep{vovk2005,lei2018,angelopoulos2023}. When proteins are sampled, residues pooled across proteins are generally not exchangeable, and such hierarchical data need their own guarantees \citep{dunn2023,lee2023}, as do non-exchangeable
-data more generally \citep{barber2023}. CalPro applies evidential and
-conformal methods to pLDDT \citep{shihab2026calpro}. Our census
-registration includes a split-conformal coverage test
-(Section~\ref{sec:p5}); we do not re-evaluate CalPro.
+\citep{vovk2005,lei2018,angelopoulos2023}. In other words, the guarantee depends
+on being able to interchange observations without changing their joint
+distribution. Residues pooled from sampled proteins generally lack this
+property. Such hierarchical data need their own guarantees
+\citep{dunn2023,lee2023}, as do non-exchangeable data more generally
+\citep{barber2023}. CalPro applies evidential and conformal methods to pLDDT
+\citep{shihab2026calpro}, whereas our coverage test
+(Section~\ref{sec:p5}) uses lDDT alone.
 
 \section{Exposure channels}
 \label{sec:channels}
@@ -221,16 +188,14 @@ channels through which $R$, or structures like it, could have informed $M$.
 
 \paragraph{Training.} AlphaFold2 was trained on PDB structures with a
 maximum release date of 2018-04-30 \citep{jumper2021}. If $r$ is on or
-before that date, $R$ is \emph{training-eligible}: it may have been a
+before that date, $R$ is \emph{training-eligible} and may have been a
 training example. Training also filtered chains and sampled them by cluster,
-so eligibility is an upper bound on use of the PDB itself. Self-distillation
-on predicted structures is a further route that release dates do not capture
-(Section~\ref{sec:limitations}).
+so eligibility is an upper bound on use of the PDB itself.
 
 \paragraph{Templates.} At inference time, AlphaFold2 searches the PDB for
 templates. The AlphaFold human-proteome study reports the snapshots it used
 of the PDB and of PDB70, a clustered subset of the PDB used for template
-search \citep{tunyasuvunakool2021}, and AFDB states that templates were
+search \citep{tunyasuvunakool2021}. AFDB states that templates were
 restricted to structures released before 2021-02-15 \citep{afdbfaq}. AFDB
 model files record the PDB entries supplied as templates in the ModelCIF
 category \texttt{\_ma\_\allowbreak template\_\allowbreak ref\_\allowbreak db\_\allowbreak details}
@@ -238,385 +203,399 @@ category \texttt{\_ma\_\allowbreak template\_\allowbreak ref\_\allowbreak db\_\a
 model. The list records which templates the network was given, not how much
 the prediction relied on them.
 
-\paragraph{Homology.} Even when $R$ post-dates both cutoffs, the same
-protein or a close relative may have been in the training-era PDB. Release
-dates cannot capture this channel; we measure it by sequence similarity to
-the training-era PDB \citep{jumper2021,buttenschoen2024}.
+\paragraph{Homology.} The \emph{training-era PDB} comprises entries released
+on or before 2018-04-30. We search these entries for related
+sequences because a close relative of $R$ can predate both cutoffs
+even when $R$ itself is new
+\citep{jumper2021,buttenschoen2024}.
 
 AFDB entries also carry a \texttt{modelCreatedDate}, documented as the date
 the entry was created \citep{afdbmetadata}. In version~6, unchanged models
 received new metadata and the v6 label while their coordinates were carried
 over from version~4 \citep{pdbereleasenotes}. The creation date therefore
-records neither when a prediction ran nor what it could see. We use it only
-to exclude models created on or after the start of the preregistered census
-(Section~\ref{sec:setup}).
+records neither when a prediction ran nor what it could see.
 
 \section{Data and methods}
 \label{sec:setup}
 
-\paragraph{Terms.} We use \emph{protein} for a UniProt accession, and call
-two structures \emph{same-protein} if they map to the same accession. An
-\emph{entry} is a PDB entry, which may contain several chains. A \emph{chain
-segment} is the set of residues of one PDB chain mapped to one accession.
-SIFTS describes it as one or more \emph{SIFTS segments}, each a contiguous
-stretch with its own start and end. A residue is a \emph{confident error} if
-its pLDDT is at least 90 and its lDDT below 0.60. At the chain level we use a
-separate \emph{low-agreement screen}, which flags a chain segment of at least
-30 residues with median pLDDT $\ge$ 90 and median lDDT $<$ 0.4. The
-\emph{training-era PDB} is the set of entries released on or before
-2018-04-30, and an \emph{accession--entry pair} is one protein in one PDB
-entry. A residue is \emph{scored} if it has an lDDT value. Residue counts count each residue once per chain and entry, so a UniProt position observed in several chains is counted several times. A
-\emph{registration} is an analysis plan, with its code and predictions,
-fixed in a version-controlled repository, now public (Data and code availability), and timestamped
-with OpenTimestamps
-\citep{opentimestamps}, which anchors a file's SHA-256 hash in the Bitcoin
-blockchain. We call an analysis \emph{preregistered} if it was registered
-before any lDDT value it uses existed.
+\paragraph{What we count.} We count one \emph{protein} per UniProt accession,
+so structures that share an accession represent the same protein.
+One PDB \emph{entry} can contain several chains of the same protein,
+which together count as one \emph{accession--entry pair}.
+A \emph{chain segment} comprises the residues of one chain that map to
+one protein. SIFTS can describe that mapping in several contiguous
+stretches, each called a \emph{SIFTS segment}. A residue counts as scored
+if it has an lDDT value. The same UniProt position counts again each
+time it occurs in a different chain or entry.
 
-\paragraph{ATLAS.} The list of entries in the ATLAS download archive
-\citep{atlasweb}, retrieved on 2026-08-30, has 1{,}938 entry--chain records
-covering 1{,}735 PDB entries and 943 proteins, more than the datasets
-described in the ATLAS paper \citep{vandermeersche2024}. On 2026-09-04 we
-checked each record against PDBe and AFDB and kept chains that map to a
-single UniProt accession through SIFTS \citep{velankar2013,dana2019}, with
-the identity and coverage reported by PDBe at least 0.90 and 0.80, and whose
-protein has an AFDB model. Four of the 1{,}938 records could not be checked because of network errors. The kept chains cover 869 proteins. One has an AFDB record
-we could not parse, which leaves 868 proteins and 935 accession--entry
-pairs. For each reference we took the initial release date,
-the first record in the mmCIF category
-\texttt{\_pdbx\_audit\_revision\_history} \citep{mmcifdict}.
+\paragraph{ATLAS.} ATLAS provides molecular dynamics simulations
+\citep{vandermeersche2024} used to train and evaluate models that generate
+structural ensembles \citep{jing2024alphaflow}. On 2026-08-30 its download
+archive \citep{atlasweb} listed 1{,}938 entry--chain records covering
+1{,}735 entries and 943 proteins, more than in the ATLAS paper.
+Network errors prevented checks on four records when we compared the list
+with PDBe and AFDB on 2026-09-04.
 
-\paragraph{Preregistered census.} To obtain references released after both cutoffs of Section~\ref{sec:channels}, we preregistered a census: every X-ray PDB entry at
-2.5\,\AA{} resolution or better released after $T_0$ = 2026-09-11 00:00 UTC,
-collected in weekly batches. Models come from AFDB version~6. A complete AFDB version~6 index was outside the registered access and rate-limit constraints, so the registered design builds its list of models incrementally: a protein enters the list when it first appears in the census, its model is accepted only if its \texttt{modelCreatedDate} falls before the day of $T_0$, and the model file is downloaded when its batch is processed. This is an operational rule based on metadata dates, which do not record when a prediction ran (Section~\ref{sec:channels}). The design, analysis code and predictions were registered on
-2026-09-09, and two dated amendments were made before any data were
-collected: one shortened the first batch to 48 hours and the other fixed the
-code that starts each batch. Apart from the release-date filter, which
-places every reference after AFDB's 2021-02-15 template cutoff, the design
-adds no exposure control. What it adds is that every choice was fixed before
-any lDDT value was computed. The residue mapping was replaced later, after
-the error described in Section~\ref{sec:defect}. We report the first four of
-12 planned batches, covering releases up to 2026-10-04. The first, 48-hour
-batch contained no weekly PDB release day and is empty. With the original
-mapping the four batches gave 488 chain segments from 272 accession--entry
-pairs and 138 proteins, and with the corrected mapping 495 chain segments
-and 141 proteins; Table~\ref{tab:scope} in Section~\ref{sec:scope} shows how the batches narrow from enumerated entries to scored proteins. Most excluded chain mappings failed the registered AFDB version~6 admission checks (no eligible model found, metadata not retrievable, or a model file that was not version~6). The exposure measurements of Section~\ref{sec:homology} were made on the 138 proteins of the original set. The measurement for a given protein needs no residue pairing, but the error did decide which proteins were scored: the corrected mapping adds three (Section~\ref{sec:scope}). All lDDT and coverage results use the corrected set unless stated otherwise.
+Each retained chain mapped through SIFTS to one protein with an AFDB
+model. We required PDBe to report at least 0.90 identity and 0.80 coverage. Our model selection rule also excluded some proteins with several forms (isoforms), as quantified in Appendix~\ref{app:admission}.
+Of the 869 proteins retained, one had an unreadable AFDB record,
+leaving 868 proteins and 935 accession--entry pairs.
+The first record in the mmCIF category
+\texttt{\_pdbx\_audit\_revision\_history} gave each reference's initial
+release date \citep{mmcifdict}.
 
+\paragraph{Preregistered census.} To obtain references released after both
+cutoffs, we sought every X-ray entry at 2.5\,\AA{} resolution or better
+released after $T_0$ = 2026-09-11 00:00 UTC through 2026-11-29.
+The release filter was the only control for exposure.
+On 2026-09-09 we registered the census design, analysis code and
+predictions before any of these entries appeared.
+Two amendments before collection shortened batch~1 to 48 hours and fixed
+the code that starts each batch. That first batch contained no weekly PDB
+release day and was empty. We wrote the first exposure plans on 7 and 8 October 2026.
+On 30 December 2026 we registered the full census exposure analysis
+before running any of its queries (Appendix~\ref{app:provenance}).
 
+Under the registered access and rate limits we could not download
+a complete index of AFDB version~6. Instead, we added each protein to the model
+list when it first appeared and downloaded the file during batch processing.
+Admission required a version~6 model with a \texttt{modelCreatedDate}
+before the day of $T_0$ (Section~\ref{sec:channels}).
 
-\paragraph{Post-2022 census.} An earlier census, assembled before the
-preregistered one and not preregistered, covers 168 X-ray entries at
-2.5\,\AA{} or better released after 2022-06-02 and after the creation date
-recorded for their AFDB model. Its residue mapping used the same numbering
-fallback but discarded pairs whose amino acids differed, and it was affected
-by the same error. It scored chain~A of each entry only. Its candidates were the X-ray entries at 2.5\,\AA{} or better released after 2022-06-02 (33{,}517 in an RCSB search on 2026-09-05). The step that reduced them to 168, which included a filter on entry size (fewer than 5{,}000 atoms), is not part of the released code; only its resulting list is released. We use it for the exposure comparison of
-Section~\ref{sec:effect} and to check how the error behaves under a per-pair
-identity filter (Section~\ref{sec:post2022}). With the corrected mapping, 139
-of its entries from 85 proteins are scored (96 entries from 64 proteins
-before). All its results outside Section~\ref{sec:post2022} use the
-corrected lDDT values.
+\paragraph{Why we lost proteins with isoforms.}
+Our rule chose the earliest creation date and broke ties alphabetically
+by model name. AFDB lists separate models for annotated isoforms, usually
+with the same creation date as the canonical model.
+For example, \texttt{AF-Q13283-2-F1} sorts before \texttt{AF-Q13283-F1},
+so our rule selected the isoform Q13283-2. Because SIFTS mapped the
+chains to Q13283, they had no matching model under that rule even
+though an eligible canonical model existed.
 
-\paragraph{Model versions.} The cutoffs of Section~\ref{sec:channels} are
-those of AlphaFold2, but AFDB also serves ColabFold models
-\citep{mirdita2022}, so we checked the software recorded in each model file.
-All 138 model files of the preregistered census's original exposure roster are AlphaFold2 models
-(``AlphaFold Monomer v2.0''). Of the 93 model files downloaded for the
-post-2022 census, 6 are ColabFold Monomer v1.5.2 models and 87 are AlphaFold
-Monomer v2.0, and none of the six belongs to a protein in the exposure
-comparison of Section~\ref{sec:effect}.
+Across 12 batches this excluded 120 proteins, found in 915 PDB chains
+(918 if a chain counts once for each protein it maps to). Of these,
+32 proteins and 211 chains fell in batches 1--4 under the corrected
+mapping. For all but one of the 120, the stored AFDB response also listed
+a canonical model. For another 60 proteins we found no admissible
+version~6 model.
 
-\paragraph{Residue pairing and lDDT.} For each reference chain we pair
-C$\alpha$ atoms with AFDB model residues through the PDBe SIFTS UniProt
-mapping. We describe the corrected mapping here, and
-Section~\ref{sec:defect} the original and its error. The corrected code
-(i) reads both the SIFTS positions and the atoms in label numbering
-(\texttt{label\_seq\_id}), with chains identified by their label identifier
-(\texttt{label\_asym\_id}, called \texttt{struct\_asym\_id} in the SIFTS
-files), so that no lookup crosses numbering schemes; (ii) maps a SIFTS segment whose PDB and UniProt ranges have equal length by a constant offset, drops any pair whose amino acids differ, and rejects the segment if more than 10\% of its pairs differ; and (iii) otherwise aligns the deposited sequence within the segment's label range to the AFDB model sequence within its UniProt range (global alignment; match $+2$, mismatch $-1$, gap $-2$; ties favour pairing over a gap) and keeps only identical aligned pairs, so the 10\% rule cannot reject these segments. Segments with fewer than 30 paired residues are excluded, and lDDT is computed per SIFTS segment; in the four batches every scored chain segment consists of a single SIFTS segment, so this is the same as computing it per chain segment. We use C$\alpha$ atoms that have no alternative location or are at location A, and exclude modified residues other than selenomethionine; in the four
-batches with the corrected mapping these two rules remove 16 and 57
-residues. We score each residue by lDDT-C$\alpha$ \citep{mariani2013},
-computed against the AFDB model over paired residues with
-a 15\,\AA{} inclusion radius and distance-difference thresholds of 0.5, 1, 2
-and 4\,\AA. pLDDT is read from the model's B-factor column and is never used
-in computing lDDT.
+We noticed these exclusions in November 2026 and kept the registered rule
+so that all batches followed the same procedure. In December we traced them
+to the rule itself. They have nothing to do with the numbering error.
 
-\paragraph{Homology exposure.} For each census protein we queried the search
-service of the RCSB PDB (Research Collaboratory for Structural
-Bioinformatics; \citealp{burley2023}) for training-era entries in three
-classes: (i)~entries mapped to the same UniProt accession, (ii)~entries containing a
-chain of a different accession at $\ge$95\% sequence identity and
-(iii)~entries containing one at $\ge$30\% identity. Classes (ii) and (iii)
-come from MMseqs2 sequence searches \citep{steinegger2017} with an E-value of at most 0.1 and the canonical
-UniProt sequence as query; identity is measured over the aligned region the search returns. We set no coverage threshold, so a hit of any class, even a same-protein hit, may cover only part of the protein, and the absence of a hit does not rule out remote homology. Each protein is
-assigned its strongest class. A failed query would leave a protein
-unresolved rather than novel, but none failed: for the 224 proteins queried
-(138 from the preregistered census and 86 from the post-2022 census, namely the proteins scored there before or after correction; one of them, Q2G0L4, is not among the 85 scored after correction because the identity checks reject both its entries), 594
-queries returned hits, two of them repeats of an identical query, and 408
-returned none \citep{rcsbsearchapi}.
+\paragraph{Census totals.} Of 1{,}999 entries enumerated across 12 batches,
+1{,}713 had a SIFTS mapping we could parse and 789 yielded scores.
+The corrected mapping gave 881 accession--entry pairs and 1{,}698 chain
+segments from 400 distinct proteins (exclusions in Appendix~\ref{app:admission}).
+Exposure can be measured without pairing residues, but the pairing
+determined which proteins contributed scores. In batches 1--4 the
+correction added three proteins to the original 138
+(Table~\ref{tab:scope}).
 
-\paragraph{Template exposure.} From each AFDB model file we read the
-template PDB IDs, mapped each template to UniProt through SIFTS and recorded
-its release date. A model has a \emph{same-protein template} if any template entry contains a chain that maps to its accession. For 44 of the 45 such models in the preregistered census, the template chain named in the model file itself maps to the accession. For the remaining one (Q5UE59, template 6SWU), the model file names the chains AAA and FFF while SIFTS names them A to F; every chain of 6SWU maps to Q5UE59. It is \emph{unresolved} if none does and at least one
-template could not be mapped.
+\paragraph{Post-2022 census.} An earlier, exploratory census used only
+chain~A of 168 selected entries. A search of the Research Collaboratory
+for Structural Bioinformatics (RCSB) PDB on 2026-09-05 found
+33{,}517 X-ray entries at 2.5\,\AA{} or better released after 2022-06-02.
+Selection included a size limit of fewer than 5{,}000 atoms.
+Each selected entry also post-dated the creation date recorded for its
+AFDB model, and none of the records used an isoform accession as its key.
+The original mapping yielded scores for 96 entries from 64 proteins
+despite the numbering error. Except in the comparison of mappings
+(Section~\ref{sec:post2022}), we use corrected scores for 139 entries
+from 85 proteins.
 
-\paragraph{Preregistered coverage prediction.} The census registration also
-predicts the coverage of split-conformal intervals for residue lDDT that are
-built without pLDDT, so the prediction is sensitive to the lDDT values and the pipeline rather than to pLDDT; we call its evaluation the coverage test. Section~\ref{sec:p5} describes it with its result.
+\paragraph{Model versions.} Because AFDB also serves ColabFold models
+\citep{mirdita2022}, we checked the software recorded in the model files.
+All 400 census models were AlphaFold Monomer v2.0, as were all 138
+in the original four-batch analysis. Of the 93 files downloaded for
+the post-2022 census, 87 recorded AlphaFold Monomer v2.0 and 6 recorded
+ColabFold Monomer v1.5.2. None of the six entered the comparison in
+Section~\ref{sec:effect}.
+
+\paragraph{Residue pairing and lDDT.} The corrected code uses label numbers
+throughout to pair experimental alpha carbon (C$\alpha$) atoms with model residues.
+For equal PDB and UniProt range lengths, it pairs positions by a constant
+offset and rejects the SIFTS segment if more than 10\% of proposed pairs
+differ in amino acid. When lengths differ, the code aligns the sequences and keeps only
+identical pairs. In either case we score a SIFTS segment only if
+at least 30 pairs remain after discarding mismatches.
+
+Each residue receives an lDDT score based on C$\alpha$ distances within
+its SIFTS segment \citep{mariani2013}. In batches 1--4 every scored
+chain segment comprised a single SIFTS segment. The model's B-factor
+column supplies pLDDT, which plays no part in calculating lDDT
+(Appendix~\ref{app:pairing}). A \emph{confident error} is a residue
+with pLDDT $\ge$ 90 and lDDT $<$ 0.60.
+
+\paragraph{Homology exposure.} Searching for relatives needs no AFDB model. For the
+full census we could therefore look up PDB entries by accession and
+attempt sequence searches for both the 400 scored proteins and the 180
+excluded at model admission. We sent fresh queries to the RCSB PDB service \citep{burley2023} under
+the October rules. Classification required a complete search even
+when the accession alone gave a hit. Among completed searches, a
+same-protein hit took precedence over a sequence hit to a different
+accession. For the latter, MMseqs2 \citep{steinegger2017}
+searched with the canonical UniProt sequence at a maximum E-value of 0.1.
+Each protein counted once, in its strongest class
+(Table~\ref{tab:homology}, Appendix~\ref{app:queries}).
+
+Identity is the fraction of matches over the aligned region.
+With no minimum coverage, even a 95\% hit can be local, and a same-protein
+entry may cover a different domain. A search with no hit at 30\% identity can miss distant relatives,
+whereas a failed query leaves exposure unresolved.
+
+\paragraph{Template exposure.} For each template listed in a model file, we looked up the entry's
+release date in the PDB and the proteins in its chains through SIFTS.
+A \emph{same-protein template} requires at least one chain in the entry
+that maps to the model's accession. The file also names the chain used, which can belong to a different protein
+in the same entry. We therefore also counted the models for which at least
+one named chain maps to the model's accession. If no match was found and at least one
+template could not be mapped, the model remained unresolved.
 
 \section{Most ATLAS references predate the training cutoff}
 \label{sec:atlas}
 
-For ATLAS we measured only the training channel. We count a protein as
-training-eligible when all of its retained references were released on or before
-2018-04-30. Of 868 ATLAS proteins, 791 (91.1\%) are training-eligible in
-this sense, and so are 851 of the 935 accession--entry pairs (91.0\%). The
-references were released between 1988 and 2023 (median release year 2008
-over the 935 pairs). Only 77
-proteins have any reference released after the cutoff, so agreement between
-AFDB models and ATLAS references cannot by itself be read as evidence of
-generalisation. Comparing each reference's release date with its model's
-\texttt{modelCreatedDate} instead, a tempting but wrong proxy
-(Section~\ref{sec:channels}), would make all references of 863 of 868
-proteins (99.4\%) predate their model.
+For ATLAS we measured training eligibility by release date alone.
+Every retained reference for 791 of 868 proteins (91.1\%) was released
+on or before 2018-04-30. Across the 935 accession--entry pairs, 851
+(91.0\%) met the cutoff. Release years ranged from 1988 to 2023, with a
+median of 2008 across pairs.
 
-ATLAS was built to describe dynamics, and reusing it to study AlphaFold
-error requires an explicit exposure control. The obvious control is to keep
-only references released after the cutoff. Section~\ref{sec:homology} asks,
-on a separate set of newly released structures, how much that achieves, and
-Section~\ref{sec:published} applies the same question to a published ATLAS
-test split.
+Only 77 proteins had even one reference released after the cutoff.
+Agreement with ATLAS alone therefore tells us little about generalisation
+to unseen proteins. Using the model's \texttt{modelCreatedDate} as a
+cutoff would put all references for 863 of 868 proteins (99.4\%) before
+that date (Section~\ref{sec:channels}).
 
 \section{A post-cutoff release does not imply an unseen protein}
 \label{sec:homology}
 
-This section measures the homology and template channels in the
-preregistered census, whose references were all released after both
-cutoffs (Sections~\ref{sec:homexp} and~\ref{sec:tmplexp}). It then asks, in
-the post-2022 census, whether exposure goes with higher agreement
-(Section~\ref{sec:effect}), and measures homology exposure in two published
-evaluations (Section~\ref{sec:published}).
-
-\begin{table}[tbp]
-\centering
-\caption{Of the 138 proteins in the first four batches of the preregistered
-census, 63\% had a same-protein or $\ge$95\%-identical structure in the
-training-era PDB and 33\% were given a same-protein template. Homology:
-class of the strongest relative, one per protein. Templates: as listed in
-the AFDB model file. The protein set is that of the original residue
-mapping; the three proteins added by the corrected mapping
-(Section~\ref{sec:scope}) are not included.}
-\label{tab:homology}
-\begin{tabular}{lrr}
-\toprule
-Class & Proteins & Share \\
-\midrule
-\multicolumn{3}{l}{\emph{Homology (training-era PDB)}}\\
-Same protein (UniProt accession) & 78 & 56.5\% \\
-Different accession, $\ge$95\% identity & 9 & 6.5\% \\
-Different accession, $\ge$30\% and $<$95\% identity & 41 & 29.7\% \\
-No relative found at $\ge$30\% identity & 10 & 7.2\% \\
-\midrule
-\multicolumn{3}{l}{\emph{Templates (AFDB model file)}}\\
-Same-protein template & 45 & 32.6\% \\
-Other templates only & 88 & 63.8\% \\
-Unresolved\textsuperscript{a} & 5 & 3.6\% \\
-\bottomrule
-\end{tabular}
-
-\smallskip
-\footnotesize \textsuperscript{a}At least one template could not be mapped
-to UniProt through SIFTS and none of the others maps to the protein, so
-whether the model had a same-protein template is unknown.
-\end{table}
-
 \subsection{Homology exposure}
 \label{sec:homexp}
 
-Every structure in the preregistered census was released more than eight years after the
-training cutoff, yet 87 of the 138 proteins (63\%) had a same-protein or
-near-identical ($\ge$95\% identity) structure in the training-era PDB, 128
-(93\%) had a relative at $\ge$30\% identity, and only 10 (7\%) had none
-(Table~\ref{tab:homology}). For same-protein hits, the earlier structure may
-cover only part of the protein. Some well-studied proteins have hundreds of
-such structures: hen egg-white lysozyme (P00698) had 730 same-protein
-entries in the training-era PDB, human carbonic anhydrase~2 (P00918) had 700
-and $\beta_2$-microglobulin (P61769) had 693. These hits show only that a
-related structure existed, not how it differs, for example by ligand,
-mutation, construct or crystal form.
+Every census entry appeared more than eight years after AlphaFold2's
+training cutoff. Even so, we found a close relative in the training-era
+PDB for 214 of 400 proteins (54\%), compared with 87 of 138 (63\%)
+in October (Table~\ref{tab:homology}).
+Only 41 proteins (10\%) had no hit at $\ge$30\% identity, against
+10 of 138 (7\%) in October.
+
+The 54\% describes the 400 proteins we scored. Among the 180 proteins
+excluded for lack of an admitted model, the share was higher, with a close
+relative for 131 (73\%). We then split these by cause,
+which we had not planned to do. Of the 120 lost because our rule chose
+an isoform, 102 (85\%) had a same-protein entry. Of the other 60, 29 had
+a close relative. Counting the 120 together with the 400 gives 316 of 520
+(61\%). That figure rests on the searches alone, because we do not know how
+many of the 120 would have yielded scores under a different rule.
+
+\begin{table}[!htb]
+\centering
+\caption{Exposure in the completed census and the original October analysis.
+The full census uses the corrected mapping and fresh queries.
+October's analysis used the original mapping, which missed three proteins
+in batches 1--4. Each protein counts once per part, with unresolved cases
+retained in the denominator.}
+\label{tab:homology}
+\small
+\begin{tabular}{@{}lrr@{}}
+\toprule
+& Full census & October analysis \\
+& Batches 1--12 ($n=400$) & Batches 1--4 ($n=138$) \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Strongest hit in the training-era PDB}}\\
+Same protein & 188 (47.0\%) & 78 (56.5\%) \\
+Other accession, $\ge$95\% identity & 26 (6.5\%) & 9 (6.5\%) \\
+Other accession, $\ge$30\% and $<$95\% identity & 143 (35.8\%) & 41 (29.7\%) \\
+No hit at $\ge$30\% identity & 41 (10.2\%) & 10 (7.2\%) \\
+Unresolved & 2 (0.5\%) & 0 (0\%) \\
+\addlinespace
+\textbf{Close relative (first two rows)} & \textbf{214 (53.5\%)} & \textbf{87 (63\%)} \\
+\midrule
+\multicolumn{3}{@{}l}{\emph{Template entries listed in the AFDB model file}}\\
+Entry containing the same protein & 111 (27.8\%) & 45 (32.6\%) \\
+Entries for other proteins only & 256 (64.0\%) & 88 (63.8\%) \\
+Unresolved & 33 (8.2\%) & 5 (3.6\%) \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The early batches alone would have overstated the share, whichever mapping
+we use. When we repeated the searches in December, 86 of the original
+138 proteins had a close relative, one fewer than in October. Two of the
+three proteins added by the correction also had one, which makes 88 of
+141 (62\%) for batches 1--4. Counting each protein in the batch where it
+first received a score, the share fell to 74 of 132 (56\%) in batches
+5--8 and 52 of 127 (41\%) in batches 9--12.
+Proteins that researchers crystallise often may enter the census early,
+leaving less studied proteins to appear later. We did not test this
+interpretation.
+
+Two proteins remained unresolved even though both had same-protein
+entries in the training-era PDB. UniProt no longer returned sequences
+for A6ZSR0 and Q4Q5L3, so we could not complete the required sequence
+searches. Counting both as close relatives would give 216 of 400, still 54\%.
+In October we had classified Q4Q5L3 as a same-protein hit.
+
+Some proteins already had hundreds of structures in the training-era PDB.
+Hen egg-white lysozyme (P00698) had 730 entries, human carbonic
+anhydrase~2 (P00918) had 700 and $\beta_2$-microglobulin (P61769) had 693.
+Structures of the same protein can still differ in ligand, mutation,
+construct or crystal form.
 
 \subsection{Template exposure}
 \label{sec:tmplexp}
 
-The template lists give a more direct measure. All 138 model files list four
-PDB templates each, released between 1988 and January 2021, so none
-post-dates the documented 2021-02-15 cutoff. For 45 of the 138 models
-(33\%) at least one template is a structure of the same protein, for 88 all
-templates are of other proteins, and 5 are unresolved (Table~\ref{tab:homology}). The
-homology and template channels overlap only in part. Of the 78 proteins with
-a same-protein structure in the training-era PDB, 43 were given a
-same-protein template and 35 were not; none of the 35 is unresolved. Conversely, two proteins with no
-same-protein structure in the training-era PDB were given a same-protein
-template (released in 2019 and 2020). One of them, Q9F0J8, has no
-training-era relative at $\ge$30\% identity, so a homology screen alone
-would call it novel although its model was given a structure of the same
-protein as a template.
+Of 400 models, 111 (28\%) listed a template entry containing the same
+protein, compared with 45 of 138 (33\%) in October. For 108 of them a chain named in the file also matched. For 256 models every listed entry
+mapped only to other proteins, and 33 remained unresolved.
+
+In December PDBe returned no SIFTS mapping for 49 template entries.
+This left three models unresolved that we had classified in October
+(Appendix~\ref{app:queries}). With the corrected mapping and the December
+queries, 46 of 141 models in batches 1--4 had a matching entry.
+
+Of the 188 proteins classified as same-protein hits in the training-era PDB,
+102 had a matching template entry, 80 had entries for other proteins only
+and 6 were unresolved. The other nine models with a matching entry divide
+into two whose homology search was incomplete and seven with no
+same-protein hit. Among them only Q9F0J8 had no detected training-era
+relative even at 30\% identity, and here the named chain matched as well.
+A homology screen alone would have missed the structure of Q9F0J8
+supplied to the model.
 
 \subsection{Is exposure associated with agreement?}
 \label{sec:effect}
 
-This comparison uses the post-2022 census, for a reason given at the end
-of this section. We compared its proteins with and without a \emph{close
-relative} in the training-era PDB (a same-protein structure or one at
-$\ge$95\% identity), using lDDT values recomputed with the corrected mapping
-(Section~\ref{sec:post2022}). We fixed the comparison in a timestamped plan
-before running it, but after its lDDT values existed, so it is exploratory.
-For each protein we took the median lDDT and the median pLDDT over its
-residues, and for each group we then averaged these per-protein medians.
-Intervals are 95\% percentile bootstrap intervals from 10{,}000 resamples of
-proteins within each group. Of the 85 scored proteins, the 40 with a close
-relative had a mean median lDDT of 0.975, against 0.959 for the 45 without one, of which 38 have a relative at at least 30\% but below 95\% identity and 7 have none found (difference 0.016, interval 0.003--0.032). Their mean median pLDDT was
-also higher, 96.1 against 92.3 (difference 3.8, interval 1.7--6.0), a larger
-gap than in lDDT (3.8 against 1.6 points on a 0--100 scale), although we did
-not test the difference between the two gaps formally. The mean per-protein share of confident errors, counted over all scored residues of each protein, was 0.12\% with a close relative and 0.13\% without
-(difference $-0.01$ percentage points, interval $-0.18$ to $0.17$). The
-interval is wider than either share, so the data cannot tell the groups
-apart on this measure. These are associations in a small sample: proteins with close relatives may also differ in size, family and how often they have been studied. We did not run this comparison on the preregistered
-census because its registration also makes predictions about coverage within
-pLDDT bins that are not yet evaluated, and comparing pLDDT with lDDT there
-first would compromise their blindness.
+We chose the post-2022 census because at the time we had not evaluated
+the registered predictions about coverage within pLDDT bands.
+Using a separate sample kept those patterns out of view.
+The timestamped plan preceded the comparison but came after the corrected
+lDDT values existed, so the analysis is exploratory.
+
+The search found a close relative for 40 of 85 proteins.
+Of the remaining 45 proteins, 38 had a hit at or above 30\% but below
+95\% identity, and 7 had no hit at either threshold.
+To weight proteins equally, we first took the median of each score
+across each protein's residues, then averaged those medians within groups.
+Each difference below compares the group with a close relative to the
+group with no close relative found. The 95\% percentile bootstrap intervals
+use 10{,}000 resamples of proteins within groups.
+
+The lDDT medians averaged 0.975 for proteins with a close relative
+and 0.959 for the rest (difference 0.016, interval \mbox{0.003--0.032}).
+For pLDDT the means were 96.1 and 92.3 (difference 3.8, interval
+1.7--6.0). On a 0--100 scale the gap was larger for pLDDT than for
+lDDT (3.8 against 1.6 points), although we did not test that contrast
+formally.
+
+For each protein we counted confident errors as a share of all its
+scored residues. The group means were 0.12\% and 0.13\% (difference
+$-0.01$ percentage points, interval $-0.18$ to $0.17$).
+The interval is wider than either share, so we cannot distinguish the
+groups on this measure. These associations may also reflect differences
+in protein size, family or how often researchers have studied each protein.
 
 \subsection{Two published evaluations}
 \label{sec:published}
 
-To see how common homology exposure is outside our own censuses, and
-whether it goes with accuracy, we measured it in two published evaluations
-that use structures released after a training cutoff. The plan was registered
-and timestamped before any exposure query was sent; it discloses that one
-summary of each data set (an overall median and a count of release dates) had
-already been looked at. It uses the classes of Section~\ref{sec:setup}, except
-that the query is the evaluated chain's own sequence rather than the
-canonical UniProt sequence. As in Section~\ref{sec:effect}, a \emph{close
-relative} is a same-protein structure or one at $\ge$95\% identity in the
-training-era PDB. An independent recomputation with separately written code
-reproduced the counts and medians below and, with different random seeds,
-the statistical conclusion.
+For published tests of specific chains, we searched with each chain's
+own sequence in place of the canonical UniProt sequence.
+The plan was registered and timestamped before the first exposure query.
+It discloses that we had seen an overall median for one study and a count
+of release dates for the other.
+Separately written code reproduced the counts and medians and gave the
+same statistical conclusion with different random seeds.
 
-\paragraph{Template-free predictions of new crystal structures.}
-\citet{terwilliger2024} compared AlphaFold predictions made without templates
-with crystal structures released between December 2021 and May 2022, using
-the first chain of each entry. They report a median C$\alpha$ root-mean-square
-deviation (r.m.s.d.) of 1.0\,\AA{} between prediction and deposited model,
-lower than the 2.3\,\AA{} of DeepMind's own analysis of recent structures,
-``perhaps due to the high confidence in prediction in our sample''. Their text
-describes this analysis as using all 215 structures of their earlier study; in
-the workbook released with the paper, the reported median is 0.954\,\AA{},
-computed over a list of 102 structures with a free R value of 0.30 or lower.
-We used that list. As a proxy for the authors' first chain we took the
-protein entity with the lowest identifier. One entry, 7DRH, has since been
-removed from the PDB and could not be classed. Of the other 101 structures,
-24 have a close relative. Their median r.m.s.d.\ was 0.847\,\AA{}, against
-0.956\,\AA{} for the other 77. The difference, $-0.11$\,\AA{} (95\% bootstrap
-interval $-0.41$ to 0.53; permutation $p = 0.38$), does not meet our
-registered criterion, an interval entirely below zero, and the comparison has
-little power. The 49 structures with no relative found at $\ge$30\% identity
-had a median of 0.943\,\AA{}. High accuracy was therefore also observed among
-structures with no detected training-era relative, and we found no clear
-accuracy advantage associated with a close relative. This observational
-comparison cannot rule out an effect of exposure, and it does not test the
-authors' explanation, but it gives no sign that their low r.m.s.d.\ depends
-on exposure.
+\paragraph{Predictions without templates.}
+\citet{terwilliger2024} compared template-free AlphaFold predictions with
+the first chain of each crystal structure released between December 2021
+and May 2022 in their sample. We used the 102 structures behind the median
+in their workbook and could classify 101 (Appendix~\ref{app:published}).
+The protein entity with the lowest identifier served as a proxy for the
+first chain. For the 24 structures with a close relative, the median
+C$\alpha$ root-mean-square deviation (r.m.s.d.) was 0.847\,\AA{},
+compared with 0.956\,\AA{} for the other 77. The difference was $-0.11$\,\AA{} (95\% bootstrap
+interval $-0.41$ to $0.53$\,\AA{}, permutation $p=0.38$).
+Our registered criterion required the whole interval to fall below zero.
+The interval crossed zero, so we found no clear accuracy advantage
+associated with a close relative.
+Among the 77, the 49 with no hit at $\ge$30\% identity also had a low
+median (0.943\,\AA{}). This observational comparison had
+little power and did not test the authors' suggestion about prediction
+confidence.
 
-\paragraph{A date-split test set for ensemble generators.} AlphaFlow and
-ESMFlow \citep{jing2024alphaflow} are fine-tuned from AlphaFold2 and ESMFold
-and then on ATLAS (Section~\ref{sec:atlas}). Their ATLAS split is by date,
-with training and validation cutoffs of 2018-05-01 and 2019-05-01. Its test
-set holds the 82 chains whose entries were deposited after 2019-05-01 (two
-longer chains excluded), and the paper describes these test proteins as
-having ``minimal structural overlap with the training ensembles, providing a
-stringent test of generalization''. The split uses no homology filter. In the
-released split files, 32 of the 82 test chains (39\%) have a close relative
-in the training-era PDB, 28 a structure of the same protein and 4 one at
-$\ge$95\% identity. A further 25 have a relative at $\ge$30\% identity, and 25
-have none found. Three of the 32 are fusion constructs, which carry two
-UniProt accessions, and the registered rule counts a match to either. For
-two of them, a fusion with maltose-binding protein and one with T4 lysozyme,
-the close match is a structure of the fusion partner. Thirty test chains
-(37\%) therefore have a close match supported by the protein of interest;
-the registered, fusion-inclusive count is 32. This range is a post hoc
-sensitivity bound: we did not rerun the sequence searches on the proteins of
-interest alone. Against AlphaFlow's own training split (1{,}266 chains in the
-released file; the paper gives 1{,}265), five test chains have a relative at
-$\ge$95\% identity and ten one at $\ge$30\%. Three of the five matches go
-through a fusion partner. The other two are a structure of the same protein
-and, for the SARS-CoV-2 main protease, the main protease of SARS-CoV, which is
-at least 95\% identical. Near-identical sequence overlap with the MD training
-split is therefore small, in line with the paper's description, whereas close
-relatives in the training-era PDB are common. In addition, 40 of the 82 test
-entries were released on or before 2020-05-01, the ESMFold training cutoff
-stated by \citet{jing2024alphaflow}, and so are training-eligible for
-ESMFold. These counts describe the split. We did not analyse per-target
-results and make no claim that the reported performance is inflated.
+\paragraph{AlphaFlow's date split.}
+The ATLAS split for AlphaFlow and ESMFlow \citep{jing2024alphaflow}
+uses deposition dates without a homology filter.
+Of 82 test chains, 30 (37\%) had a close relative in the training-era PDB
+through the protein of interest, or 32 (39\%) counting fusion partners.
+The registered rule counted either accession of a fusion chain.
+Three of the 32 were fusions, and in two cases the match was to the
+partner, maltose-binding protein or T4 lysozyme.
+The lower count is a post hoc bound because we inspected the matches
+without repeating the searches on the proteins of interest alone.
+Near-identical matches were less common in AlphaFlow's own training
+split (Appendix~\ref{app:published}). We did not analyse results for
+individual targets and make no claim that reported performance is inflated.
 
-\section{A residue-correspondence error created spurious confident errors}
+\section{How a numbering error created confident errors}
 \label{sec:defect}
 
-The exposure measurements need no residue pairing, but any comparison of
-agreement does. It needs per-residue lDDT values, and computing them for the
-census is where our own pipeline failed. After the fourth batch the
-preregistered coverage prediction, which does not use pLDDT, failed at both
-nominal levels, 0.90 and 0.95 (Section~\ref{sec:p5}). A post hoc check
-found that one protein, K7PQ54, held 14\% of the scored residues and about
-half of the residues that fell outside the 90\% intervals, counted as test-set occurrences pooled over the 200 splits. Tracing it led to the numbering fallback, an error that makes the model look worse than it is, whereas exposure can make it look better. The registration and the stored
-source files let us confirm the cause and rescore the census.
+The first sign of trouble was that too many measured lDDT values fell
+outside the prediction intervals. The preregistered coverage test
+failed at both nominal levels, 0.90 and 0.95 (Section~\ref{sec:p5}).
+In a post hoc check, one protein stood out. K7PQ54 accounted for 14\%
+of scored residues but about half of the observations outside the 90\%
+intervals. For this second share, we counted each appearance of a residue
+in a test set across 200 random splits.
 
 \subsection{Mechanism}
 \label{sec:mechanism}
 
-In the segment-level PDBe SIFTS mapping files we used (PDBe also distributes
-per-residue mappings), each SIFTS segment has a start and
-an end in label numbering and, when the boundary residue was observed, in
-author numbering. Our census code built each SIFTS segment's residue map
-from its starting author number and fell back to the starting label number
-when the author number was missing, which happens whenever the first residue
-of the segment is unobserved. Our code then looked atoms up by author
-number. In a segment where the fallback was used and author numbers
-differed from label numbers by a constant offset, every residue was paired
-with a UniProt position displaced by that offset, a \emph{register shift}.
-The code had no amino-acid identity check to catch it.
+In the PDBe files we used, each end of a SIFTS segment has a label
+number. It also has an author number if the experiment resolved that
+residue. Our code built the map to UniProt from the starting author
+number. When the first residue was unobserved, that number was missing,
+so the code used the starting label number instead. It treated the end of the segment in the same way.
 
-Figure~\ref{fig:mechanism} shows chain~A of entry 9qj6, a structure of
-K7PQ54, dihydrolipoyl dehydrogenase from the lesser grain borer
-\emph{Rhyzopertha dominica} (507 residues; \citealp{uniprot2025}). The SIFTS
-segment starts at label residue~1 (UniProt~35), which is unobserved. Author
-numbering runs 34 ahead of label numbering, so the atom with author
-number~36 (label~2, UniProt~36) was assigned UniProt~70. Under this shift
-chain~A had a median lDDT of 0.198 at a median pLDDT of 98.4, and chain~B,
-shifted in the same way, had 0.199. With the mapping fixed, chains~A and~B
-paired 472 and 471 residues with no sequence mismatch and had median
-lDDT 0.993 and 0.995.
+The code still looked up atoms by author number, so a map built from label
+numbers could return a valid position for the wrong residue. Where the two
+numbers differed by a constant offset, every pair shifted along the UniProt
+sequence by that offset, a \emph{register shift}. The original census code never checked whether
+the paired amino acids matched.
+
+K7PQ54 is the 507-residue dihydrolipoyl dehydrogenase of the lesser grain
+borer \emph{Rhyzopertha dominica} \citep{uniprot2025}.
+In chain~A of entry 9qj6, the SIFTS segment starts at an unobserved
+residue, label~1, which maps to UniProt~35 (Figure~\ref{fig:mechanism}). At label~2, author number~36 and UniProt position~36 agree.
+Because author numbers run 34 ahead of labels, the code looked up
+label~36 and returned UniProt~70.
+
+With that shift, median lDDT was 0.198 in chain~A and 0.199 in chain~B.
+After correction, all 472 pairs in chain~A and 471 in chain~B matched
+in amino acid. The medians rose to 0.993 and 0.995, respectively.
 
 \subsection{How many chain segments the error affected}
 \label{sec:scope}
 
-We rescored the four batches from their stored reference mmCIF, SIFTS and
-AFDB model files, after checking their hashes, once with each mapping. With
-the original mapping the rescoring reproduced the stored lDDT values of
-every batch exactly, which confirms that it re-executes the preregistered
-pipeline. One entry that meets the census criteria, 9zxa (protein Q92802,
-8~chains), is absent from both sets because the original run never
-downloaded its reference file. Table~\ref{tab:scope} compares the two sets of
-lDDT values.
+After checking the file hashes, we rescored batches 1--4 with both
+mappings using the stored reference mmCIF, SIFTS and AFDB model files.
+The original code reproduced every stored lDDT value exactly.
+Neither run could score entry 9zxa (Q92802) because the original run
+never downloaded its reference file (Table~\ref{tab:scope},
+Appendix~\ref{app:admission}).
 
-\begin{table}[tbp]
+\begin{table}[!htb]
 \centering
-\caption{The correction clears every low-agreement flag. First four batches of the preregistered census, from enumerated entries to scored residues, with the original and the corrected residue mapping.}
+\caption{Batches 1--4 under the two residue mappings.
+The correction cleared all 116 flags in the chain segment screen.}
 \label{tab:scope}
 \begin{tabular}{lrr}
 \toprule
  & Original & Corrected \\
 \midrule
 PDB entries enumerated & 409 & 409 \\
-Entries with a parsed SIFTS mapping\textsuperscript{b} & 364 & 365 \\
+Entries with a parsed SIFTS mapping & 364 & 365 \\
 Entries with a scored chain segment & 218 & 220 \\
 Accession--entry pairs & 272 & 275 \\
 Chain segments & 488 & 495 \\
@@ -624,134 +603,151 @@ Proteins & 138 & 141 \\
 Scored residues & 117{,}905 & 123{,}454 \\
 \midrule
 Residues with lDDT $<$ 0.60 & 31.9\% & 1.1\% \\
-Chain segments flagged by the low-agreement screen\textsuperscript{a} & 116 & 0 \\
+Chain segments flagged by the low-agreement screen & 116 & 0 \\
 K7PQ54 chain segments with median lDDT $<$ 0.4 & 29 of 38 & 0 of 38 \\
 \bottomrule
 \end{tabular}
 
-\smallskip
-\footnotesize \textsuperscript{a}At least 30 residues, median pLDDT $\ge$ 90
-and median lDDT $<$ 0.4. The 116 come from 32 proteins. \textsuperscript{b}The corrected parser also reads the mapping of entry 9zxa, which neither run could score because its reference file was never downloaded.
+\footnotesize\raggedright
+The corrected parser also read the mapping for 9zxa,
+whose reference file was missing. The screen flags chain segments of at least 30 residues
+with median pLDDT $\ge$ 90 and median lDDT $<$ 0.4.
+The 116 flagged chain segments came from 32 proteins.
 \end{table}
 
 Correcting the mapping changed the median lDDT of 188 of the 488 original
 chain segments. For 151 of them, from 40 proteins, the change exceeded 0.2,
 and all 151 moved upward (Figure~\ref{fig:scope}). The other 37 changed by
-at most 0.056. After correction the low-agreement screen flags no chain
-segment, and 13 entries in which two chains had differed by 0.4 or more in
-median lDDT no longer differ that much.
+at most 0.056. In 13 entries, chain medians differed
+by at least 0.4 before correction, and none still differed that much
+afterwards.
 
-The corrected set is not a superset of the original. It scores 6{,}465
-residue positions that the original did not and drops 916 that it did, a
-net gain of 5{,}549, and it adds three proteins and seven chain segments
-that the original mapping had rejected. A reimplementation with a separately
-written parser and lDDT code reproduced the stored corrected lDDT values
-(four decimals) of 36 chain segments exactly: 26 chosen from proteins
-affected by the error or with unusual chain identifiers, and 10 unchanged
-segments drawn at random. A second check, with a different mmCIF parser and
-lDDT implementation \citep{kunzmann2018biotite} and PDBe's per-residue SIFTS
-mapping, which gives each residue's UniProt position directly rather than
-through segment boundaries, reproduced 494 of the 495 corrected chain
-segments, every lDDT value within $5\times10^{-5}$. In the remaining one,
-chain~A of entry 21xg, two crosslinked residues leave the global alignment of step~(iii) with two equally good solutions, and ours pairs one residue with the UniProt position next to the one that the per-residue mapping gives, so each mapping has one position the other lacks. On the shared positions this moves 18 lDDT values by up to 0.054 and the chain's median by 0.003, and leaves
-the share of residues below 0.60 unchanged.
+The correction added 6{,}465 residue positions and dropped 916, a net
+gain of 5{,}549. It also recovered seven chain segments, which brought in
+three proteins with no score under the original mapping.
+
+\paragraph{Independent checks.} A separately written parser and lDDT
+implementation reproduced the corrected scores exactly to the four
+stored decimal places for 36 chain segments.
+Of these, 26 came from proteins affected by the error or with unusual
+chain identifiers. The other 10 were drawn at random from unchanged
+chain segments.
+
+A second check used PDBe's per-residue SIFTS mapping, which supplies
+each UniProt position directly without relying on segment boundaries.
+This check also used a different mmCIF parser and lDDT implementation
+\citep{kunzmann2018biotite}. In 494 of 495 corrected chain segments
+every score agreed within $5\times10^{-5}$.
+
+The exception was chain~A of entry 21xg, where two crosslinked residues
+allow two equally good global alignments. For one residue our alignment
+chose the neighbouring UniProt position, leaving each mapping with one
+position absent from the other. On shared positions, 18 lDDT values
+differed by up to 0.054 and the chain median changed by 0.003.
+The share below 0.60 stayed the same.
 
 \begin{figure}[tbp]
 \centering
 \includegraphics[width=0.92\textwidth]{rev4/f2_scope.pdf}
-\caption{The correction raised the median lDDT of every chain segment that
-it changed by more than 0.2. (a)~Median lDDT per chain segment with the original ($x$) and the
-corrected ($y$) mapping. The change is the absolute difference between the
-two medians, and the dashed line marks no change. The 151 chain segments
-with a change above 0.2 (orange) moved from original medians of 0.17--0.70
-to corrected medians of at least 0.87. Diamonds in the strip left of the axis, spread sideways for visibility, are the seven chain segments that only the corrected mapping scores; they have no original value. (b)~Distribution of residue lDDT under each mapping: fraction of each mapping's scored residues per bin of width 0.025 (logarithmic $y$ axis). The two sets of residues are not identical.}
+\caption{Changes in lDDT across batches 1--4.
+(a)~Each point compares a chain segment's original median ($x$) with
+its corrected median ($y$). The dashed line marks equal medians.
+All 151 absolute changes above 0.2 (orange) were increases, from
+0.17--0.70 to at least 0.87. The seven diamonds to the left are chain
+segments scored only after correction, spread sideways for visibility.
+(b)~Each distribution shows the fraction of residues scored under that
+mapping per bin of width 0.025 (logarithmic $y$ axis).
+The two sets of residues differ.}
 \label{fig:scope}
 \end{figure}
 
-\subsection{The error mimics overconfidence, and a SIFTS-segment identity check catches it}
+\subsection{How the error mimicked overconfidence}
 \label{sec:detect}
 
-The error created residues with high pLDDT and very low lDDT, the pattern an
-overconfident model would produce. A calibration study run on these values
-could have concluded that AlphaFold2 is overconfident on new structures, and
-our preregistered coverage test, which does not use pLDDT, also failed on
-them (Section~\ref{sec:p5}).
+A residue with high predicted confidence and low measured agreement
+looks like a mistake by an overconfident model. In batches 1--4,
+34{,}379 of 109{,}064 residues with pLDDT $\ge$ 90 had lDDT $<$ 0.60
+under the original mapping (31.5\%). After correction, 214 of 114{,}468
+met this definition of a confident error (0.19\%).
+The percentages describe different sets of high-confidence residues.
+We computed these descriptive counts on 30 December 2026 without
+preregistering them.
 
-The fallback is triggered by a SIFTS segment that begins on an unobserved
-residue, and this is common: 304 of the 492 SIFTS segments mapped to the 138 original proteins
-(62\%) begin this way. It causes a shift when author and label numbering are offset at the start of the segment, and an offset that changes partway along a segment causes further shifts. A nonzero offset at the segment start occurred in 147 of the 492 SIFTS segments (30\%), from 39 proteins, with offsets (author minus label number) from $-31$
-to $+201$. In a post hoc comparison, all 147 lay within the
-151 chain segments whose median lDDT changed by more than 0.2. Each of the
-other four of those 151 contains a SIFTS segment whose offset changes
-partway along it.
+\paragraph{When the code switched numbering schemes.}
+Of 492 SIFTS segments mapped to the original 138 proteins, only 488
+yielded scores, one per scored chain segment.
+Chain~Y of 13ch (Q8DJI1) had too few C$\alpha$ atoms. The other three were
+chains of C0PF72 (9tbo B, 9tbo D and 9tbp B), where the last residue was
+unobserved instead of the first. The segment then ran from author
+number~245 to label number~220, an empty range, and the code dropped it
+without a warning. The correction recovered all three.
 
-Checking amino-acid identity for every pair is necessary but not
-sufficient. When we applied 18 register shifts to four corrected chains, only 5--7\% of pairs matched by chance, and such pairs pass a per-pair filter.
-What catches the shift is the per-pair check together with rejecting any
-SIFTS segment in which more than 10\% of pairs differ. These checks are diagnostics, not guarantees: a pair can pass them and still sit one position off in an ambiguous alignment, as in chain~A of 21xg (Section~\ref{sec:scope}). The post-2022 census
-had only the per-pair check. It therefore lost most shifted residues but
-kept those that matched by chance (Section~\ref{sec:post2022}). Coarser checks raise alerts, though real conformational differences can also trigger them. A set in which 31.9\% of residues fall below 0.60
-lDDT is far from the 2.6\% in a separate set, the corrected post-2022
-census, and 13 entries had chains that differed by 0.4 or more in median
-lDDT. A chain-consistency check, which compares median lDDT across an
+Of the 492 SIFTS segments, 304 (62\%) began with an unobserved residue,
+triggering the fallback. To measure the starting offset, we subtracted
+the label number from the author number at the first observed residue
+in the reference mmCIF file. This worked for all 304. The offset was nonzero in 147 of them, which is
+30\% of all 492 SIFTS segments. They came from 39 proteins, and the
+offsets ranged from $-31$ to $+201$. A post hoc comparison placed all 147
+among the 151 chain segments whose median lDDT changed by more than 0.2. In the other four, the offset
+changed partway along the SIFTS segment.
+
+\paragraph{Detecting shifts.} When we imposed 18 register shifts on four
+corrected chains, 5--7\% of pairs still matched by chance.
+Checking one pair at a time would keep those matches.
+For SIFTS segments paired by a constant offset, rejecting the segment
+when more than 10\% of proposed pairs differed caught these shifts.
+That rule does not cover segments paired by alignment. There, two equally
+good alignments can place an identical amino acid one position apart,
+as in 21xg.
+
+Coarser checks can flag real conformational differences as well as
+errors. For example, 31.9\% of residues in the original four batches had
+lDDT below 0.60, compared with 2.6\% in the corrected post-2022 census.
+A chain-consistency check, which compares median lDDT across an
 entry's chains, would still miss entries such as 9qj6, where both
 chains were shifted alike.
 
 \subsection{The same error in the post-2022 census}
 \label{sec:post2022}
 
-Of the 168 entries of the post-2022 census, 96 had originally been scored,
-69 had been rejected for having too few paired residues and 3 because the
-model could not be downloaded. With the corrected mapping, 45 of those 69
-entries yield lDDT values. In all, 139 entries are scored instead of 96
-(37{,}531 scored residues instead of 24{,}457). The total is 96 + 45 $-$ 2 because two previously scored
-entries, 10pa and 10ps, are now rejected by the identity checks. The
-Spearman rank correlation between pLDDT and lDDT rose from 0.617 to 0.643.
-The pooled residue-level share of confident errors, taken over all residues
-with pLDDT $\ge$ 90, halved from 0.58\% (121 of 20{,}777) to 0.29\% (90 of 31{,}032); unlike the per-protein shares of Section~\ref{sec:effect}, its denominator is residues with pLDDT $\ge$ 90. In the lowest-confidence bin (pLDDT $<$ 50) the share
-below 0.60 lDDT rose from 58\% ($n = 177$) to 75\% ($n = 314$).
+In the post-2022 census, the original code discarded mismatched pairs
+but kept shifted residues that matched by chance. On rescoring, the
+share of confident errors among all residues with pLDDT $\ge$ 90 fell
+from 0.58\% to 0.29\% (Appendix~\ref{app:post}). The original September
+2026 input files had not been kept, so we downloaded them again in
+October 2026. Changes between downloads could account for part of the
+difference.
 
-The added residues and the rise in the lowest-confidence bin come from the
-45 newly scored entries. Most of the rise in rank correlation, and more
-than half of the fall in confident errors, come from recomputing entries
-that were already scored, where shifted residues had matched by chance and
-passed the per-pair filter. Entry 10ke, for example, held 22 of the 121 original confident errors. The
-input files of the original post-2022 run, downloaded in September 2026, had
-not been kept, so this recomputation used files downloaded again in October
-2026; changes to those files between the two downloads could account for
-part of the difference.
-
-\subsection{The preregistered coverage prediction before and after correction}
+\subsection{The preregistered coverage test before and after correction}
 \label{sec:p5}
 
-The census registration includes a prediction that is sensitive to the pipeline rather than to AlphaFold2's confidence. Let $y$ be a residue's lDDT and $1-\alpha$ the
-nominal coverage. For each of 200 random protein-level splits (seeds
-0--199), 50\% of proteins form a fitting set, 25\% a calibration set and
-25\% a test set. The fitting set serves only to compute $\hat y$, a single
-number: the median lDDT over its residues. Every test residue receives the
-interval $\hat y \pm q$, where $q$ is the
-$\lceil (n_{\mathrm{cal}}+1)(1-\alpha)\rceil$-th smallest of the calibration
-scores $|y-\hat y|$ and $n_{\mathrm{cal}}$ is the number of calibration
-residues \citep{vovk2005,lei2018}. At $1-\alpha = 0.90$ and $0.95$, we
-predicted that mean residue-level test coverage over the 200 splits would be
-at least the nominal level minus three Monte Carlo standard errors (MCSE,
-the standard deviation of coverage across splits divided by $\sqrt{200}$),
-a threshold that depends on the data. Residues enter the test if their stored lDDT, pLDDT, Kabsch distance and B-factor z-score are finite and $0 \le$ pLDDT $< 100.01$; pLDDT is not an input to the interval or the nonconformity score. The MCSE measures variation over random splits of these proteins, not uncertainty about new proteins. Calibration
-residues are pooled across proteins of different sizes, and for such
-hierarchical data marginal residue-level coverage carries no finite-sample
-guarantee \citep{dunn2023,lee2023}.
+The preregistered prediction concerned the fraction of test residues
+whose lDDT would fall inside a split-conformal interval.
+In each of 200 random splits, one group of proteins supplied the median
+lDDT around which we built the interval. A second group determined its
+width, and we measured coverage in a third group held out for testing.
+Although the code screens records for usable pLDDT, neither the interval
+nor the calibration score uses it, so this test cannot assess pLDDT quality.
 
-\begin{table}[tbp]
+The registered rule allowed mean coverage across splits to fall short
+of each nominal level by up to three Monte Carlo standard errors (MCSE).
+The threshold depends on the data because the MCSE measures
+variation across splits of these proteins. It does not measure
+uncertainty for new proteins. Because calibration pools residues from proteins of different
+sizes, there is no finite-sample guarantee of marginal residue coverage
+\citep{dunn2023,lee2023}.
+
+\begin{table}[!htb]
 \centering
-\caption{The preregistered coverage prediction fails on the original lDDT values and meets its registered rule on the corrected ones. Mean: residue-level test coverage
-averaged over 200 protein-level splits. Threshold: nominal level minus three
-MCSE, where the MCSE (Monte Carlo standard error) is the standard deviation
-of coverage over the splits divided by $\sqrt{200}$. Margin: mean minus
-threshold.}
+\caption{Coverage in batches 1--4. The original outcome is withdrawn
+because the numbering error corrupted lDDT. The rerun was registered
+after a preliminary result was known. The sets of residues and proteins
+changed, so the same seeds gave different splits and the runs are unpaired.
+Each margin is the mean over 200 splits minus the threshold.}
 \label{tab:p5}
 \begin{tabular}{lcccccc}
 \toprule
- & \multicolumn{3}{c}{Original lDDT values} & \multicolumn{3}{c}{Corrected lDDT values}\\
+ & \multicolumn{3}{c}{Original (withdrawn)} & \multicolumn{3}{c}{Corrected (rerun, not blind)}\\
 \cmidrule(lr){2-4}\cmidrule(lr){5-7}
 Nominal & Mean & Threshold & Margin & Mean & Threshold & Margin \\
 \midrule
@@ -761,183 +757,391 @@ Nominal & Mean & Threshold & Margin & Mean & Threshold & Margin \\
 \end{tabular}
 \end{table}
 
-On the original lDDT values the prediction failed at both levels
-(Table~\ref{tab:p5}). Because those values were corrupted by the numbering fallback, we withdraw this outcome as invalid; a dated, timestamped correction
-notice in the repository states this and why (Appendix~\ref{app:provenance}).
-The original outputs remain archived unchanged. On the corrected values
-(123{,}454 residues from 141 proteins) both means are slightly below nominal but pass their thresholds. Meeting this rule shows neither that coverage is nominal nor that the lDDT values are right: values all rescaled by the same positive factor and shift would give the same coverage in exact arithmetic. At 0.90 the mean exceeds the threshold by 0.0031,
-about one MCSE. At 0.95 it exceeds it by 0.0007, less than half an MCSE
-(0.0017), so this level passes narrowly and could reverse under a different
-but equally defensible correction of the residue mapping. lDDT takes a limited set of values and is stored to four decimals, so some test residues lie exactly on an interval end
-$\hat y \pm q$; counting them as uncovered leaves the pass intact (0.9453
-against 0.9449). The original thresholds were lower because the original
-MCSE (0.0080 at 0.90, 0.0057 at 0.95) was more than twice the corrected one:
-K7PQ54 alone held 14\% of the original residues, so a split's coverage
-depended strongly on whether K7PQ54 fell in its test set.
+We withdraw the original coverage result at both levels because the
+numbering error corrupted lDDT (Table~\ref{tab:p5}). The repository
+preserves the original outputs alongside the timestamped correction
+notice (Appendix~\ref{app:provenance}).
 
-The seeds and the decision rule were fixed by the original registration, and
-the corrected mapping and the protocol for rerunning the test on corrected
-values were registered before the rerun. The rerun is not blind. Before
-registering it, we computed the same statistic outside the registered
-pipeline on an early version of the corrected mapping (122{,}024 residues
-rather than 123{,}454) and obtained 0.898 and 0.947. The rerun used the
-registered evaluation code unchanged, and no new batches were collected
-until it finished. Two reimplementations written from the registration,
-without importing the evaluation code, reproduced both means exactly, and
-one also reproduced the original failure. The corrected pass, together with
-the mechanism in Section~\ref{sec:mechanism}, makes the original failure
-consistent with an artefact of the residue mapping. Because the interval ignores pLDDT, the result says nothing about how well pLDDT tracks error; what it showed is that the test was sensitive to this mapping error in this census.
+After discovering the error we tried an early correction outside the
+registered pipeline and obtained mean coverage of 0.898 and 0.947 on
+122{,}024 residues. We already knew these results when we registered
+the corrected mapping and rerun protocol on 7~October, so the rerun was
+not blind. It used the original evaluation code, seeds and decision rule
+on 123{,}454 residues from 141 proteins.
+
+Both corrected means fell below nominal coverage, although they passed
+the registered rule. At 0.90 the margin was 0.0031, about one MCSE.
+At 0.95 it was only 0.0007, less than half the MCSE of 0.0017,
+so another defensible correction could reverse that decision.
+
+A pass establishes neither nominal coverage nor the accuracy of the
+lDDT values. For example, applying the same positive scale factor and
+shift to every value leaves coverage unchanged in exact arithmetic.
+Appendix~\ref{app:coverage} gives the calculation, including how we
+checked the interval endpoints and reproduced the test independently.
 
 \section{Recommendations}
 \label{sec:recommendations}
 
-\begin{table}[t]
+When the aim is to measure generalisation, report results by sequence
+identity to the training-era PDB \citep{buttenschoen2024} or split the
+data by similarity \citep{joeres2025datasail}. Check the aligned region
+before counting a close relative, since a hit may cover only a fusion
+partner. Read the template list even when the search finds no hit,
+as the example of Q9F0J8 illustrates.
+
+When a model appears overconfident, trace low scores back to the
+atoms, especially if the first residue was unobserved. Comparing
+chains can miss a shift they share (Table~\ref{tab:checks}).
+
+\begin{table}[!ht]
 \centering
-\caption{Checks for AFDB--experiment comparisons and the evidence for each in this paper. Thresholds are operational choices, not validated optima, and the last four checks are diagnostics rather than guarantees.}
+\caption{Checks for comparisons with AFDB models. These diagnostics can miss errors, and we have not tested whether
+the thresholds are optimal.}
 \label{tab:checks}
 \small
 \newcommand{\rc}{\raggedright}
-\begin{tabular}{@{}p{2.8cm}p{2.9cm}p{4.0cm}p{5.5cm}@{}}
+\begin{tabular}{@{}p{2.75cm}p{6.05cm}p{6.5cm}@{}}
 \toprule
-Check & What it catches & How & Evidence here \\
+Check & How to apply it & Evidence here \\
 \midrule
-\rc Training eligibility & \rc Possible training example & \rc Release date on or before 2018-04-30 & \rc ATLAS: 791 of 868 proteins training-eligible (Section~\ref{sec:atlas}) \tabularnewline
-\rc Template exposure & \rc Same protein as template & \rc Template list in the model file, mapped through SIFTS & \rc Preregistered census: 45 of 138 models (Section~\ref{sec:homology}) \tabularnewline
-\rc Homology exposure & \rc Close training-era relative & \rc Sequence search of the training-era PDB & \rc Preregistered census: 87 of 138 proteins with a same-protein or $\ge$95\%-identical relative; 10 with none at $\ge$30\% (Section~\ref{sec:homology}); AlphaFlow's ATLAS test split: 30 of 82 test chains, 32 counting fusion partners (Section~\ref{sec:published}) \tabularnewline
-\rc Identity check & \rc Register shifts & \rc Amino acids of each pair match; reject offset-mapped SIFTS segments with $>$10\% mismatches & \rc Under a register shift only about 5--7\% of pairs match by chance, so the segment rule rejects shifted segments; the per-pair check alone kept chance matches in the post-2022 census (Sections~\ref{sec:detect}, \ref{sec:post2022}) \tabularnewline
-\rc lDDT distribution & \rc Gross corruption & \rc Compare the share of lDDT $<$ 0.60 with a separate set & \rc 31.9\% original, against 2.6\% in the corrected post-2022 census (Section~\ref{sec:detect}) \tabularnewline
-\rc Chain consistency & \rc Shifts in one chain & \rc Compare median lDDT across an entry's chains (flag differences $\ge$0.4) & \rc 13 entries flagged, 9qj6 missed (Section~\ref{sec:detect}) \tabularnewline
-\rc Registration, stored inputs & \rc Lets errors found later be diagnosed and corrected & \rc Fix the design in advance, keep hashed inputs & \rc Rescoring with the original mapping reproduced the stored lDDT values of every batch (Section~\ref{sec:scope}) \tabularnewline
+\rc Training eligibility & \rc Check for release on or before AlphaFold2's cutoff of 2018-04-30. & \rc All references for 791 of 868 ATLAS proteins were training-eligible. \tabularnewline
+\addlinespace
+\rc Template exposure & \rc Map templates listed in the model file to proteins through SIFTS. & \rc Of 400 models, 111 listed an entry with the same protein (108 with a matching named chain) and 33 remained unresolved. \tabularnewline
+\addlinespace
+\rc Homology exposure & \rc Search the training-era PDB by accession and sequence. Check whether a hit covers the region being scored. & \rc Of 400 proteins, 214 had a close relative, 41 had no hit at $\ge$30\% identity and 2 remained unresolved. \tabularnewline
+\addlinespace
+\rc Residue identity & \rc Prefer per-residue maps in one numbering scheme. For SIFTS segments paired by a constant offset, reject the segment if more than 10\% of pairs differ before filtering. Drop mismatched pairs. & \rc In 18 imposed shifts on four chains, 5--7\% of pairs matched by chance. The original post-2022 code kept chance matches. \tabularnewline
+\addlinespace
+\rc Distribution of lDDT & \rc Compare the share below 0.60 with a separate sample. & \rc Batches 1--4 originally gave 31.9\%, against 2.6\% in the corrected post-2022 census. \tabularnewline
+\addlinespace
+\rc Chain consistency & \rc Flag differences of at least 0.4 in median lDDT between chains of an entry. & \rc This flagged 13 entries in batches 1--4 but missed 9qj6 because both chains shifted. \tabularnewline
+\addlinespace
+\rc Reproducibility & \rc Register analyses before computing lDDT. Keep raw inputs and their hashes. & \rc The original mapping reproduced every stored lDDT value in batches 1--4. \tabularnewline
 \bottomrule
 \end{tabular}
 \end{table}
 
-Table~\ref{tab:checks} lists checks for the two problems reported here, with
-the evidence for each. We recommend the following.
-\begin{enumerate}\setlength{\itemsep}{1pt}
-\item Report exposure by channel, and state which channels the question
-      requires to be controlled. Release dates alone measure only training
-      eligibility, and AFDB creation dates measure none of the channels
-      (Section~\ref{sec:atlas}).
-\item For AFDB models, read the template list from the model file
-      (Section~\ref{sec:homology}).
-\item Stratify results by sequence identity to the training-era PDB
-      \citep{buttenschoen2024}, or split data by similarity
-      \citep{joeres2025datasail} (Sections~\ref{sec:homology}
-      and~\ref{sec:published}). When the query is a chain, check fusion
-      constructs: a match to the fusion partner is not a relative of the
-      protein of interest.
-\item Pair residues in one numbering scheme, preferably from per-residue mappings where available, check amino-acid identity for every pair, reject any SIFTS segment with more than 10\% mismatches,
-      and run the coarser checks of Table~\ref{tab:checks} before any
-      downstream analysis (Section~\ref{sec:detect}).
-\item Before attributing a failed calibration or coverage test to the model,
-      rule out errors in the reference values. Our failed coverage test,
-      which does not use pLDDT, is consistent with an error in the lDDT values
-      (Section~\ref{sec:p5}).
-\item Register analyses before lDDT values exist and keep the raw inputs
-      (Sections~\ref{sec:scope} and~\ref{sec:post2022}).
-\end{enumerate}
-
 \section{Limitations}
 \label{sec:limitations}
 
-Our training channel uses AlphaFold2's 2018-04-30 cutoff. Other versions,
-including AlphaFold3 \citep{abramson2024}, have their own cutoffs, and our
-shares do not transfer to them. We did not measure exposure through multiple
-sequence alignments or self-distillation, and template lists do not show how
-much a prediction relied on its templates (Section~\ref{sec:channels}). Homology was measured with fixed identity
-thresholds, a single canonical sequence and no coverage threshold. A
-$\ge$30\% hit can be a short domain match, which overstates homology
-exposure, and a single canonical sequence can miss isoform-specific hits,
-which understates it. lDDT compares one experimental chain with a
-monomer model, so partner chains, ligands or crystal packing can change the
-experimental conformation and lower lDDT for reasons unrelated to
-exposure. We score C$\alpha$ lDDT, so our values are
-not directly comparable with all-atom lDDT.
+The ATLAS eligibility estimates depend on AlphaFold2's training cutoff,
+so they cannot be transferred to models with other cutoffs, including
+AlphaFold3 \citep{abramson2024}. Across studies the exposure channels
+overlap and omit routes such as multiple sequence alignments and
+self-distillation on predicted structures.
 
-The preregistered census samples new PDB entries, which over-represent proteins that are
-crystallised repeatedly, so its exposure shares describe what a post-cutoff
-release filter yields rather than the novelty of proteins in general. It is
-reported after four of its 12 batches, and the full census may differ.
-Because the correction adds and drops residues, the before-and-after
-coverage comparison is not made on identical residues
-(Section~\ref{sec:scope}), and because the correction changes which proteins are scored, the same seeds do not give the same splits, so the two results are not a paired comparison. The corrected coverage result comes from a rerun
-registered after a preliminary result was known, and it passes at 0.95 by
-less than half an MCSE (Section~\ref{sec:p5}). The numbering fallback is documented in one pipeline, ours. The trigger rates we report (Section~\ref{sec:detect}) describe this census, and
-we have not examined whether any published analysis is affected by it. For the two published evaluations of Section~\ref{sec:published} we measured homology exposure only, apart from counting entries released before ESMFold's cutoff; we used a proxy for the first chain of each Terwilliger et al.\ entry; the registered rule classes a fusion chain by any of its accessions, and the 30-chain lower bound is post hoc; and the r.m.s.d.\ comparison has little power and is observational. The post-2022 census scored chain~A only, and the step that selected its 168 entries is not released. The census model list rests on metadata dates (Section~\ref{sec:setup}). The bootstrap intervals of Section~\ref{sec:effect} resample proteins and ignore relatedness between them. Finally, the three exposure channels overlap and do not cover every route (Section~\ref{sec:channels}).
+Proteins that researchers crystallise often have more chances to enter
+the 12-batch census. Our selection rule, in turn, excluded all 120 proteins
+for which AFDB listed an isoform model, while it listed none for the
+400 scored proteins. Close relatives were more common among the 120.
+Counting them raises the share from 54\% to 61\%, although we have no
+scores for them. We have not run the association analysis in
+Section~\ref{sec:effect} on these 12 batches.
+
+The post-2022 census scored only chain~A, and the selection step that
+reduced the candidates to 168 entries is not released. The bootstrap
+treats proteins as independent even when they belong to the same family.
+In both censuses, a local hit may cover only a short domain, while
+searching a single canonical sequence can miss isoform-specific hits.
+
+In the published evaluations we measured homology exposure and, for
+ESMFold, eligibility by release date. We have not checked whether any
+published analysis shares our numbering error, whose frequency we
+measured only in batches 1--4.
+
+Our lDDT comparisons use a monomer model, so partner chains, ligands
+or crystal packing can lower agreement by changing the experimental
+conformation. Scores based on C$\alpha$ distances cannot be compared
+directly with all-atom lDDT.
 
 \section{Conclusion}
 
-Agreement between an AFDB model and an experimental structure is evidence about AlphaFold's generalisation to unexposed proteins only if two things are known: what the model could have
-seen, and that the residues being compared are the same residues. In ATLAS,
-91\% of proteins had only training-eligible references. In the preregistered
-census, whose references all post-date the training cutoff, 63\% of proteins had a
-same-protein or $\ge$95\%-identical structure in the training-era PDB. In an
-exploratory comparison on an earlier census, proteins with such a relative
-had slightly higher lDDT and higher pLDDT. In a published date-split test set,
-at least 30 of 82 test chains had such a relative, while in a published
-template-free comparison we found no clear accuracy advantage with one. In our own pipeline a numbering fallback, with no
-SIFTS-segment identity check to catch it, made accurate predictions look
-like confident errors. A preregistered coverage prediction, which does not
-use pLDDT, failed on the resulting values; a rerun registered after the
-error and a preliminary result were known meets it on corrected values,
-narrowly at the 0.95 level. Registration, stored
-inputs and the checks in Table~\ref{tab:checks} are cheap enough to be
-routine for AFDB comparisons.
+For 91\% of the 868 ATLAS proteins we retained, every reference was
+already available by AlphaFold2's training cutoff. All experimental entries
+in the 12-batch census came after both cutoffs, yet 214 of 400 proteins
+(54\%) had a close relative in the training-era PDB. Of the 400 models, 111 listed a template entry containing the same protein,
+including one for which the sequence search found no hit at 30\% identity.
+
+For K7PQ54 the model stayed the same while the measured agreement
+changed from poor to nearly perfect. Keeping the original files let us
+trace that change to a specific residue lookup and withdraw the
+corrupted coverage result. Checking which experimental atoms entered a
+score is as necessary as checking which structures were available to
+the model.
 
 \appendix
 
 \section{Provenance}
 \label{app:provenance}
 
-This appendix records when each step of the preregistered census and its
-correction happened, so that readers can check which decisions preceded
-which data (Table~\ref{tab:timeline}). The README of the repository (Data
-and code availability) maps each section, table and figure of this paper to
-its registration, code and output files. The correction notice is a dated
-document, timestamped like the registrations, that withdraws the original
-outcome of the coverage test and states why. Registrations and intermediate
-outputs carry timestamped hashes. The repository also holds the reports of
-the independent checks of Sections~\ref{sec:published}, \ref{sec:scope} and~\ref{sec:p5}, each
-made with separately written code.
+Table~\ref{tab:timeline} dates the decisions and analyses.
+A registration fixes an analysis plan with its code and predictions
+in a version-controlled repository. We call an analysis preregistered
+if registration preceded every lDDT value used in it.
+OpenTimestamps \citep{opentimestamps} anchors a file's SHA-256 hash
+in the Bitcoin blockchain. Registrations and intermediate outputs carry
+timestamped hashes, as does the dated notice withdrawing the original
+coverage outcome. The repository README links the analyses to their
+code and outputs, including reports of the independent checks
+(Sections~\ref{sec:published}, \ref{sec:scope} and~\ref{sec:p5}).
 
-\begin{table}[!h]
+\begin{table}[!htb]
 \centering
-\caption{Timeline of the preregistered census and its correction. Events on the same date are listed in the order in which they occurred, except the exposure-analysis rows, which are listed last for their date.}
+\caption{Census and correction timeline. Events within a day appear in
+order, except that exposure analyses appear last for that day.}
 \label{tab:timeline}
 \small
 \begin{tabular}{@{}lp{13.2cm}@{}}
 \toprule
 Date (2026) & Event \\
 \midrule
-9 Sep & Design, analysis code and predictions registered (OpenTimestamps proof confirmed in Bitcoin on 10 Sep) \\
-10 Sep & Two dated amendments made before any data were collected: batch~1 shortened to 48~h; fix to the code that starts each batch \\
-11 Sep & Census start $T_0$: only entries released later, with AFDB version~6 models created before this date, qualify \\
-4--5 Oct & Evaluation after batch 4: coverage prediction fails at both levels \\
-7 Oct & Post hoc check traces the low lDDT of K7PQ54 (entry 9qj6) to the numbering fallback; data collection paused \\
-7 Oct & Unregistered preliminary calculation on an early version of the corrected mapping (mean coverage 0.898 at 0.90, 0.947 at 0.95) \\
-7 Oct & Corrected mapping, protocol for rerunning the coverage test, and correction notice registered \\
-7 Oct & Batches 1--4 rescored from stored files with both mappings; post-2022 census rescored with the corrected mapping from re-downloaded files \\
-7 Oct & Independent check of the corrected mapping, the rescoring and the post-2022 recomputation \\
-7 Oct & Plan for the training and homology exposure analyses (Sections~\ref{sec:atlas}, \ref{sec:homexp}) written; homology searches run \\
-8 Oct & Addenda for the extended homology, template, association and trigger analyses (Sections~\ref{sec:tmplexp}, \ref{sec:effect}, \ref{sec:detect}) written and timestamped; analyses run \\
-9 Oct & Second label check with an independent parser over all 495 chain segments (Section~\ref{sec:scope}) \\
-9 Oct & Registered rerun of the coverage test on corrected lDDT values completes; meets the rule at both levels \\
-9 Oct & Two independent reimplementations reproduce the rerun \\
+9 Sep & Census design, analysis code and predictions registered. The OpenTimestamps proof was confirmed in Bitcoin on 10 Sep. \\
+10 Sep & Two amendments shortened batch~1 to 48~h and fixed the code that starts each batch. \\
+11 Sep & Census began at $T_0$ with eligibility based on later releases and earlier AFDB version~6 creation dates. \\
+4--5 Oct & Coverage test failed at both levels after batch~4. \\
+7 Oct & A post hoc check traced K7PQ54's low lDDT in 9qj6 to the numbering error. Collection paused. \\
+7 Oct & An unregistered preliminary calculation with an early correction gave mean coverage of 0.898 at 0.90 and 0.947 at 0.95. \\
+7 Oct & Corrected mapping, rerun protocol and correction notice registered. \\
+7 Oct & Rescoring used stored files with both mappings for batches 1--4 and fresh downloads with the corrected mapping for the post-2022 census. \\
+7 Oct & Independent check of the correction and both rescoring analyses. \\
+7 Oct & Plan written for training and homology analyses (Sections~\ref{sec:atlas} and~\ref{sec:homexp}). Homology searches run. \\
+8 Oct & Addenda written and timestamped for extended homology, templates, associations and numbering checks. Analyses run (Sections~\ref{sec:tmplexp}, \ref{sec:effect} and~\ref{sec:detect}). \\
+9 Oct & A second parser checked the mapping across all 495 chain segments. \\
+9 Oct & The registered rerun passed both thresholds on corrected lDDT values. \\
+9 Oct & Two independent implementations reproduced the rerun. \\
+11 Oct & Collection resumed with batch~5. \\
+Nov & Isoform exclusions noticed. The registered admission rule stayed in place. \\
+29 Nov & Processing finished for batches 11 and 12. Batch~11 ran one week late with its release window unchanged. \\
+30 Dec & Isoform exclusions traced to our model selection rule. \\
+30 Dec & Descriptive count of confident errors in batches 1--4 under both mappings. \\
+30 Dec & Full census exposure analysis registered before fresh queries for the 400 scored and 180 excluded proteins. \\
 \bottomrule
 \end{tabular}
 \end{table}
 
+\section{Technical details}
+\label{app:technical}
+
+\subsection{Model admission and exclusions}
+\label{app:admission}
+
+The selection rule described in Section~\ref{sec:setup} also excluded 27 of 1{,}938 ATLAS
+entry--chain records, covering 26 proteins with no other retained record.
+Allowing for either extreme of training eligibility among those proteins
+puts the share between 88.5\% and 91.4\%, against 91.1\% (791 of 868)
+in the retained sample.
+
+For 117 of the 120 census proteins lost to isoform selection, the isoform
+and canonical models had the same creation date. For O00255 and P22455 the
+isoform model was older, and the stored response for Q6KC79 listed no
+canonical model.
+
+Across 12 batches, 281 entries had no retrievable SIFTS mapping and
+5 had mappings we could not parse. Excluding these 286 entries left
+1{,}713 of 1{,}999 with a usable mapping.
+A chain can map to more than one protein, so
+we count accession--entry--chain combinations here. Model admission failed
+for 2{,}117 of them, across 2{,}114 distinct PDB chains. Isoform selection
+accounts for 918 combinations across 915 chains. Later exclusions apply to single
+SIFTS segments. Of these, 62 had too few
+resolved C$\alpha$ atoms, 9 had too few aligned residues, 2 failed the
+amino-acid identity rule and 8 belonged to entry 9zxa, whose reference
+file was missing.
+
+In batches 1--4, 44 of 409 entries had no retrievable SIFTS mapping.
+The corrected parser read 365 mappings, and 220 entries yielded scores.
+Model admission failed for 301 combinations in the original run and 304
+in the corrected one. Both runs excluded 17 SIFTS segments with too few resolved
+C$\alpha$ atoms. Segments with too few aligned residues fell from 9 to 5.
+The original parser did not read the mapping for 9zxa, so only the
+corrected run recorded 8 segments without a reference file.
+Model admission could fail if no eligible model was found, metadata
+were unavailable or the downloaded file was not version~6.
+
+\subsection{Pairing and scoring residues}
+\label{app:pairing}
+
+The corrected code reads SIFTS positions and atom records by
+\texttt{label\_seq\_id}. Chain identifiers come from
+\texttt{label\_asym\_id}, called \texttt{struct\_asym\_id} in SIFTS.
+The code accepts C$\alpha$ atoms with no alternative location or with
+location A, and excludes modified residues except selenomethionine.
+These filters removed 16 and 57 residues, respectively, in the corrected
+first four batches.
+
+When PDB and UniProt ranges have equal lengths, the code applies a
+constant offset between their starts. It counts mismatches before
+discarding any pair and rejects the SIFTS segment if more than 10\%
+differ. Unequal lengths require a global alignment of the deposited
+sequence in the label range to the model sequence in the UniProt range.
+A match scores $+2$, a mismatch $-1$ and a gap $-2$, with ties favouring
+a pair over a gap. Only identical aligned pairs survive, with no
+segment rejection based on the mismatch percentage in this branch.
+
+For lDDT-C$\alpha$ we compare distances between paired residues in the
+experimental structure and model using a 15\,\AA{} inclusion radius.
+The distance-difference thresholds are 0.5, 1, 2 and 4\,\AA{}
+\citep{mariani2013}.
+
+\subsection{Searches and template checks}
+\label{app:queries}
+
+The December analysis repeated the October searches for the full
+census, with the two exceptions in Section~\ref{sec:homexp} where the
+query sequence was unavailable. The October searches covered 224 proteins, including the 138 originally
+scored in batches 1--4 and 86 scored under either mapping in the
+post-2022 census. Both entries for Q2G0L4 failed the corrected identity
+checks, leaving 85 post-2022 proteins. Across both October samples, 594 queries
+returned hits, including two repeats of an identical query, and 408
+returned no hit \citep{rcsbsearchapi}. None failed.
+
+Across 12 batches, 398 models listed four templates each, one listed
+three and one listed two. They name 1{,}278 distinct PDB entries. For the
+1{,}271 with an available release date, dates ranged from 8~November 1985 to
+3~February 2021, all before the documented cutoff of \mbox{2021-02-15}.
+Two pairs of the 400 accessions have identical sequences (P61964 with
+P61965 and P66936 with P66937). For two of the 111 models with a matching
+entry, O55029 and Q6B856, the named chain belongs to another protein in
+that entry. The third, Q5UE59, is discussed below. The seven proteins with
+a matching entry but no same-protein hit in the training-era PDB were A0A0H2XFD1, A5K9S0, A8J8W0,
+P0CL55, Q5UE59, Q9F0J8 and Q9XB24.
+
+In October all 138 models listed four templates each, released between
+1988 and January 2021. Of the 78 proteins with a same-protein hit,
+43 received a same-protein template and 35 received only other templates.
+Two more received same-protein templates released in 2019 and 2020
+despite having no same-protein hit by the training cutoff.
+Of the 138 models, 88 listed only entries for other proteins and 5
+remained unresolved. In December three of the 88 (E4QTC1, Q2G0P5 and
+Q5B9S0) became unresolved because PDBe no longer returned a mapping
+for at least one template entry of each.
+
+For 44 of the 45 original models with a same-protein template, the
+specific chain named in the file mapped to the protein.
+For Q5UE59, the model names chains AAA and FFF of template 6SWU,
+whereas SIFTS names the chains A to F. All six chains map to Q5UE59, so the protein match is clear even though
+we could not match the chain names.
+
+\subsection{Published evaluations}
+\label{app:published}
+
+\paragraph{Reconstructing the crystal structure sample.}
+\citet{terwilliger2024} report a median C$\alpha$ r.m.s.d.\ of
+1.0\,\AA{} between prediction and deposited model, compared with
+2.3\,\AA{} in DeepMind's analysis of recent structures.
+They suggest that high prediction confidence in their sample might
+account for the difference. Their text refers to all 215 structures
+of an earlier study. In the released workbook the median of
+0.954\,\AA{} uses 102 structures with a free R value of 0.30 or lower.
+Entry 7DRH had since been removed from the PDB, leaving 101 for the
+exposure comparison.
+
+\paragraph{AlphaFlow and ESMFlow.} AlphaFlow and ESMFlow build on
+AlphaFold2 and ESMFold, respectively, with further fine-tuning on ATLAS
+\citep{jing2024alphaflow}. The training and validation cutoffs were
+2018-05-01 and 2019-05-01. After excluding two longer chains, the test
+set comprised 82 chains from entries deposited after 2019-05-01.
+The authors describe minimal structural overlap with the training
+ensembles.
+
+Of the 32 registered close matches in the training-era PDB, 28 were
+the same protein and 4 matched at $\ge$95\% identity.
+Among the remaining chains, 25 had a hit at $\ge$30\% identity and
+25 had no hit at that threshold.
+The released ATLAS training split lists 1{,}266 chains, compared with
+1{,}265 in the paper. Against this split, five test chains had a match
+at $\ge$95\% identity and ten at $\ge$30\%. Three of the five closest
+matches involved a fusion partner. One was the same protein, and one
+matched the SARS-CoV-2 main protease to the SARS-CoV main protease
+at $\ge$95\% identity. Of the 82 test entries, 40 were training-eligible
+for ESMFold by its reported release cutoff of 2020-05-01
+\citep{jing2024alphaflow}.
+
+\subsection{What changed in the post-2022 census}
+\label{app:post}
+
+Of 168 entries, the original code scored 96 and rejected 69 for too few
+paired residues. Model downloads failed for the remaining 3.
+The correction recovered 45 of the 69 but excluded two previously scored
+entries, 10pa and 10ps, under the identity checks.
+This gave $96+45-2=139$ entries and raised the number of scored residues
+from 24{,}457 to 37{,}531.
+
+The Spearman rank correlation between pLDDT and lDDT rose from 0.617
+to 0.643. Pooling residues with pLDDT $\ge$ 90 gave 121 confident errors
+among 20{,}777 residues (0.58\%) originally and 90 among 31{,}032
+(0.29\%) after correction.
+Section~\ref{sec:effect} instead averages per-protein shares over all
+scored residues. Among residues with pLDDT $<$ 50, the share below
+0.60 lDDT rose from 58\% ($n=177$) to 75\% ($n=314$).
+
+The 45 newly scored entries accounted for the added residues and the
+increase in the lowest confidence band.
+Rescoring entries that already had scores accounted for most of the
+correlation increase and more than half the decline in confident errors.
+Some shifted pairs in those entries had matched by chance.
+Entry 10ke alone contributed 22 of the 121 original confident errors.
+
+\subsection{Coverage calculation and checks}
+\label{app:coverage}
+
+The registered code requires finite lDDT, pLDDT, Kabsch distance and
+B-factor z-score, with $0\le$ pLDDT $<100.01$.
+For each split (seeds 0--199), we assign 50\% of proteins to fitting,
+25\% to calibration and 25\% to testing. The fitting set supplies only $\hat y$,
+the median lDDT over its residues.
+For a calibration residue with lDDT $y$, the nonconformity score is
+$|y-\hat y|$. At nominal coverage $1-\alpha$, the half-width $q$ is
+the score of rank
+$\lceil(n_{\mathrm{cal}}+1)(1-\alpha)\rceil$ in ascending order among
+$n_{\mathrm{cal}}$ calibration residues \citep{vovk2005,lei2018}.
+Every test residue receives the interval $\hat y\pm q$.
+
+Dividing the standard deviation of the split coverages by $\sqrt{200}$
+gives the MCSE. The original MCSE was 0.0080 at 0.90 and 0.0057 at 0.95.
+Both were more than twice the corrected values, so the original
+thresholds were lower. With 14\% of the original residues in K7PQ54, coverage
+depended heavily on whether that protein entered the test set.
+
+Because lDDT takes discrete values stored to four decimal places,
+some observations lie exactly on an endpoint. Counting them as misses
+still gave a pass at 0.95 (0.9453 against 0.9449).
+Two independent implementations reproduced both corrected means exactly,
+and one also reproduced the original failure. Both used the registration
+as their specification without importing the evaluation code.
+
 \section*{Data and code availability}
 
-The registrations with their timestamp proofs, the analysis code, the
-derived residue-level tables, the SHA-256 hashes of the downloaded files and
-web responses, and the reports of the independent checks are available at
-\url{https://github.com/MachineLearning-Nerd/afdb-exposure-audit}. A script in the repository runs 236 checks: 168 recompute numbers in this paper from the row-level tables and cached responses, 45 check stored outputs against those recomputations, and 23 compare numbers in the paper with stored outputs. It checks numbers, not the prose. The census's other registered predictions have not been evaluated; its evaluation outputs, which contain fields for them, are withheld until the census closes. Raw files from the PDB, AFDB, PDBe/SIFTS,
-UniProt and ATLAS are not redistributed but can be re-fetched, and the
-recorded hashes identify the exact files used. The ATLAS counts in
-Sections~\ref{sec:setup} and~\ref{sec:atlas} are computed from released
-tables. One intermediate step, which sorted the 869 proteins into two lists for a separate, unpublished study (this paper uses both lists), reads a file that is not released, so that step cannot be rerun; its outputs are included. Likewise, the step that selected the 168 entries of the post-2022 census is not released; the resulting list is. For Section~\ref{sec:published}, the registration, code, per-chain classes and AlphaFlow split files are released; the workbook of \citet{terwilliger2024} is not redistributed, but its source and hash are recorded.
+The repository at \url{https://github.com/MachineLearning-Nerd/afdb-exposure-audit}
+provides registrations with timestamp proofs, analysis code, derived
+residue tables and independent checks. It includes SHA-256 hashes of
+downloads and web responses.
+The version that accompanies this revision is tagged \texttt{paper-rev8}.
+At that tag a script runs 289 checks. Of these, 214 recompute numbers in
+this paper from the shipped tables and cached responses, 51 check stored
+outputs against those recomputations, and 24 compare numbers in the paper
+with stored outputs. They cover numbers only. Separately written code
+also reproduced the December exposure counts, and its report is included.
+
+Residue tables cover batches 1--4 and the post-2022 census. For batches 5--12
+we list the scored and excluded chains without their scores.
+We evaluated the registered predictions about coverage within pLDDT bands
+at batch~8 in November 2026, after the comparison in
+Section~\ref{sec:effect} and before the December exposure analysis.
+This paper omits those results, and the repository omits their output files.
+
+We do not redistribute raw files from the PDB, AFDB, PDBe/SIFTS,
+UniProt or ATLAS. Their hashes can verify a fresh download but
+cannot restore an unavailable version.
+For a separate unpublished study, we used an unreleased file to divide
+869 ATLAS proteins into two lists. That step cannot be rerun, but the
+released tables include both lists and we use both here.
+For the post-2022 census we release the list of 168 entries without
+the selection code. For Section~\ref{sec:published} the repository
+includes the registration, code, per-chain classes and AlphaFlow split
+files. It records the source and hash of the workbook from
+\citet{terwilliger2024} without redistributing it.
 
 \bibliographystyle{plainnat}
 {\raggedright\small
