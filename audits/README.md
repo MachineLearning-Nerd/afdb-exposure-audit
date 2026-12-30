@@ -98,3 +98,9 @@ is included for inspection. `code/paper_numbers.py` replays the classes offline.
 `e431_results.md` reports a check of every claim in revision 8 with newly
 written code, against rules fixed in `registrations/e431_registration.md`
 before it ran, and the corrections it led to in revision 9.
+
+## `e432/`: overlap with the scored residues, and uncertainty of coverage
+
+`e432_results.md` gives the results and the amendment that repaired the
+uncertainty estimate. `audit_e432.md` reports the blind recount that found the
+problem, with separately written code, and the check of the repair.

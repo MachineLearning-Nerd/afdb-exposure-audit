@@ -37,7 +37,9 @@ Internal analysis identifiers used throughout (paper, Appendix A):
 **e428** homology exposure in two published evaluations (paper Section 6.4);
 **e430** exposure over all 12 census batches (paper Sections 6.1 and 6.2);
 **e431** verification of the whole paper from the raw files, with a second
-homology search and further coverage splits.
+homology search and further coverage splits;
+**e432** overlap of the close relatives with the scored residues, and the
+uncertainty of coverage across proteins (Sections 6.1 and 7.5).
 **V1–V7** are the paper-verification analyses registered in
 `registrations/verification/REGISTRATION.md`.
 
@@ -46,14 +48,14 @@ homology search and further coverage splits.
 ```sh
 python3.12 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-python -I code/paper_numbers.py      # 304 checks of the paper's numbers -> "304/304 checks OK" / "ALL CHECKS OK"
+python -I code/paper_numbers.py      # 317 checks of the paper's numbers -> "317/317 checks OK" / "ALL CHECKS OK"
 python -I code/reproduce_p5.py       # Table 3 from the ledgers -> "ALL MATCH" with the registered evaluator
 ```
 
 `paper_numbers.py` prints one line per check with its class, the value in
 the paper, the value obtained, and the source:
 
-- **RECOMPUTED (227)**: computed by the script itself from row- or
+- **RECOMPUTED (238)**: computed by the script itself from row- or
   request-level inputs in `data/derived/` — the census ledgers, the e420
   receipts (release dates against 2018-04-30 and the AFDB
   `modelCreatedDate`), the e421 census rows, the RCSB/UniProt caches (the V2/
@@ -72,7 +74,7 @@ the paper, the value obtained, and the source:
   exclusions, and the confident-error counts of batches 1-4. P5 means, MCSEs and thresholds are
   recomputed with the script's own implementation of the registered
   protocol. Percentages use computed numerators.
-- **RECONCILED (52)**: a stored output compared with that recomputation at
+- **RECONCILED (54)**: a stored output compared with that recomputation at
   1e-12 (for example the V1/V2/V5/V6 outputs, the post-2022 `summary.json`,
   the registered evaluator's P5 mean, MCSE and threshold, the two P5
   reimplementations cited in Section 7.5, the per-segment row counts and
@@ -105,11 +107,11 @@ file, and the facts quoted from the two published evaluations in Section 6.4
 workbook median of 0.954 Å over 102 structures, the AlphaFlow and ESMFold
 cutoffs, and the 1,265 training ensembles stated in the AlphaFlow paper), which are recorded with their sources in
 `audits/e428/e428_results.md` ("Source check"). The paper's data statement describes
-the 304 checks by class (227 / 52 / 25).
+the 317 checks by class (238 / 54 / 25).
 
 The script imports nothing from `code/experiments`, `code/verification` or
-`reproduce_p5.py`. It exits 0 only if all 304 checks ran and passed, 1 if a
-check differs, and 2 if an input is missing, a section fails, or the number of checks is not 304. `reproduce_p5.py` is a standalone implementation of the
+`reproduce_p5.py`. It exits 0 only if all 317 checks ran and passed, 1 if a
+check differs, and 2 if an input is missing, a section fails, or the number of checks is not 317. `reproduce_p5.py` is a standalone implementation of the
 registered P5 protocol (it imports nothing from `code/experiments/`). Before
 computing, it verifies each ledger checkpoint's stored canonical digest and
 its `MANIFEST.sha256` entry; it then requires the mean, MCSE and threshold to
@@ -149,7 +151,8 @@ code/
 audits/                      independent audit write-ups and scripts (historical, unchanged), and
                              label_crosscheck_biotite/ (new: biotite cross-check of the corrected labels),
                              e428/ and e430/ (results write-up, independent audit and its script),
-                             e431/ (results of the verification from raw files)
+                             e431/ (results of the verification from raw files),
+                             e432/ (results and independent recount)
 registrations/               registrations, freeze/dispatch/binding/receipt records, correction
                              of record, runbook, verification registration, and .ots proofs   (0.4 MB)
   stamped_versions/          earlier exact versions of records whose OTS proof stamps that version
@@ -222,7 +225,9 @@ W=$PWD                                           # several scripts need an absol
 | Table 1 (full census), Sec. 6.1, 6.2, App. B.3 (214/400; 111/400; 88/141, 74/132, 52/127; 131/180; 316/520) | `experiments/e430_census_exposure.py $W` | corrected checkpoints of batches 1–12 and 400 AFDB model files (not shipped) | `results/e430/*.json` | network and unshipped inputs. `paper_numbers.py` replays every homology and template class offline from the shipped caches |
 | Sec. 4, App. B.1 (1,999/1,713/789; 881/1,698; isoform exclusions 120/918; 2,117 chains without a model) | `experiments/e430_release_flow.py $W` | corrected checkpoints of batches 1–12, stored AFDB responses (not shipped) | `results/e430/census_flow.json` | counts: `code/paper_numbers.py`, offline |
 | Sec. 6.1 and App. B.3 (second search: 214, 200, 178), App. B.4 (deposition dates) | `experiments/e431_release_tables.py $W` | MMseqs2 output, SIFTS and PDB bulk files (not shipped) | `results/e431/release_tables.json` | counts: `code/paper_numbers.py`, offline |
-| Sec. 7.5 (ten further sets of 200 splits: 8 and 5) | `code/paper_numbers.py` | corrected ledger | stdout | offline |
+| Sec. 6.1 and App. B.3 (relative covers >= 80% of the scored residues: 210) | `experiments/e432_overlap_and_coverage.py $W overlap` | ledgers of batches 1-12, MMseqs2 output, SIFTS bulk file (not shipped) | `results/e432/overlap.json` | counts: `code/paper_numbers.py`, offline |
+| Sec. 7.5 and App. B.6 (coverage over 2,200 splits, intervals) | `experiments/e432_overlap_and_coverage.py $W coverage`, `experiments/e432_jackknife_noise.py $W` | corrected ledger | `results/e432/{coverage,jackknife_noise}.json` | splits and intervals: `code/paper_numbers.py`, offline |
+| App. B.6 (ten further sets of 200 splits: 8 and 5) | `code/paper_numbers.py` | corrected ledger | stdout | offline |
 | Sec. 7.3 (34,379/109,064 and 214/114,468 confident errors) | `code/paper_numbers.py` | both ledgers | stdout | offline |
 | Fig. 3 of the earlier revision (not in the final paper; its numbers are in Table 1) | `python -I paper/arxiv/verification/make_figures_rev3.py $W` | `out/v2…`, `out/v5…` | `paper/arxiv/figures/rev3/f3_exposure.pdf` | offline |
 | Sec. 4 (Model versions): post-2022 model types (93 files: 6 ColabFold v1.5.2, 87 AlphaFold Monomer v2.0; no ColabFold model among the 85 proteins of the exposure comparison) | `python -I code/tools/extract_e421_model_table.py data/derived _work/data/e427/e421_raw data/derived/results/e427/e421_relabel/afdb_model_table.json` (from the repo root); counts: `code/paper_numbers.py` | the AFDB files of the post-2022 relabel (`fetch_raw.py --set e421relabel`) | `afdb_model_table.json` | AFDB files for the table; counts offline |
@@ -259,12 +264,13 @@ row reached the label ledger (`summary.ledger_rows == 0`). The registered
 script is kept byte-identical and does not test this;
 `code/paper_numbers.py` does (check "receipt: ledger_rows == 0").
 
-### Verified for revision 9 (2026-12-30)
+### Verified for revision 10 (2026-12-30)
 
-`paper_numbers.py` 304/304 (227 RECOMPUTED, 52 RECONCILED, 25 RE-READ) and
+`paper_numbers.py` 317/317 (238 RECOMPUTED, 54 RECONCILED, 25 RE-READ) and
 `reproduce_p5.py` ALL MATCH, both offline. Revision 8 added section `rev8()`
 (54 checks) and dropped one check of a number no longer in the paper; revision 9
-added section `rev9()` (15 checks).
+added section `rev9()` (15 checks); revision 10 added section
+`rev10()` (13 checks).
 
 ### Verification from the raw files (e431)
 

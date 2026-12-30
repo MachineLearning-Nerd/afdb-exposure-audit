@@ -55,7 +55,7 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import spearmanr
 
-EXPECTED_CHECKS = 304
+EXPECTED_CHECKS = 317
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("data/derived")
 AUD = ROOT.resolve().parent.parent / "audits"   # <release>/audits next to <release>/data/derived
 VER = "paper/arxiv/verification"
@@ -935,7 +935,8 @@ def p5_eval(rows, open_interval=False, miss_level=None, first_seed=0):
         mcse = float(v.std(ddof=1) / math.sqrt(v.size))
         thr = lv - 3.0 * mcse
         out[lv] = {"mean_cov": float(v.mean()), "mcse": mcse, "threshold": thr,
-                   "outcome": "HOLD" if float(v.mean()) >= thr else "FAIL", "r_eff": int(v.size)}
+                   "outcome": "HOLD" if float(v.mean()) >= thr else "FAIL", "r_eff": int(v.size),
+                   "splits": v.tolist()}
     return out, int(y.size), {nm: float(miss[i]) for i, nm in enumerate(names)}
 
 
@@ -1470,6 +1471,7 @@ def rev9():
     met = {0.90: 0, 0.95: 0}
     for k in range(1, 11):
         out, _, _ = p5_eval(S["corr"], first_seed=200 * k)
+        S.setdefault("blocks", []).append(out)
         for lv in met:
             met[lv] += out[lv]["outcome"] == "HOLD"
     check("RECOMPUTED", "Sec7.5", "ten further sets of 200 splits meeting the rule at 0.90 / 0.95", "8/5",
@@ -1514,6 +1516,77 @@ def rev9():
     check("RECOMPUTED", "Sec4", "ATLAS proteins lost to the checksum rule", 5, len(lost), "e420 manifest rows")
 
 
+def rev10():
+    """Revision 10: overlap of close relatives with the scored residues, protein-level uncertainty (e432; Sec. 6.1, 7.5, App. B)"""
+    o, c = load("results/e432/overlap.json"), load("results/e432/coverage.json")
+    so, sc = "results/e432/overlap.json", "results/e432/coverage.json"
+    prot = load("results/e430/proteins.json")
+    near = {a for a, r in prot.items() if r["homology"]["class"] in ("SAME_ACCESSION", "SEQ95")}
+    rows = o["proteins"]
+    share = {a: rows[a]["best_share"] for a in near}
+    reconcile("Sec6.1", "overlap table: same 400 proteins, same 214 with a close relative",
+              {a: a in near for a, r in prot.items() if r["homology"]["class"] != "QUERY_FAILED"},
+              {a: r["close_relative"] for a, r in rows.items() if prot[a]["homology"]["class"] != "QUERY_FAILED"}, so)
+    check("RECOMPUTED", "Sec6.1", "relative covers >= 80% / 10% to < 80% / none of the scored residues", "210 (52.5%)/0/4 (1.0%)",
+          f"{sum(x >= 0.8 for x in share.values())} ({100 * sum(x >= 0.8 for x in share.values()) / len(prot):.1f}%)/"
+          f"{sum(0.1 <= x < 0.8 for x in share.values())}/"
+          f"{sum(x == 0 for x in share.values())} ({100 * sum(x == 0 for x in share.values()) / len(prot):.1f}%)", so)
+    check("RECOMPUTED", "Sec6.1", "covers all of them; lowest share among the 210", "204; 95%",
+          f"{sum(x == 1 for x in share.values())}; {min(x for x in share.values() if x >= 0.8):.0%}", so)
+    check("RECOMPUTED", "Sec6.1", "proteins whose relatives cover none of the scored residues", "O60934,P09758,P9WJK2,Q13177",
+          ",".join(sorted(a for a, x in share.items() if x == 0)), so)
+    pos = defaultdict(set)
+    for r in S["corr"]:
+        pos[r["accession"]].add(int(r["uniprot_pos"]))
+    early = {a: r["scored_positions"] for a, r in rows.items() if r["first_batch"] <= 4}
+    check("RECOMPUTED", "AppB3", "batches 1-4 proteins in the overlap table; with fewer positions than their ledger", "141; 0",
+          f"{len(early)}; {sum(early[a] < len(pos[a]) for a in early)}", so + " + ledger")
+    out = {200: None, 400: None, 2200: None}
+    cov = {0.90: [], 0.95: []}
+    for k in range(11):
+        res = S["blocks"][k - 1] if k else p5_eval(S["corr"])[0]
+        for lv in cov:
+            cov[lv] += list(res[lv]["splits"])
+    reconcile("AppB6", "coverage of all 2,200 splits equals the stored values",
+              [[round(x, 9) for x in cov[lv]] for lv in cov], [[round(x[i], 9) for x in c["splits"]] for i in (0, 1)], sc)
+    for n in out:
+        out[n] = {lv: (float(np.mean(cov[lv][:n])), lv - 3 * float(np.std(cov[lv][:n], ddof=1)) / math.sqrt(n)) for lv in cov}
+    src = "results/e427/batches, seeds 0-2199"
+    check("RECOMPUTED", "AppB6", "2,200 splits: mean and threshold at 0.90, 0.95", "0.8936 0.8974, 0.9453 0.9485",
+          ", ".join(f"{m:.4f} {t:.4f}" for m, t in out[2200].values()), src)
+    check("RECOMPUTED", "Sec7.5", "rule met at 0.90, 0.95 with 200 / 400 / 2,200 splits", "yes yes / no no / no no",
+          " / ".join(" ".join("yes" if m >= t else "no" for m, t in out[n].values()) for n in out), src)
+    check("RECOMPUTED", "AppB6", "single splits, 5th to 95th percentile", "0.818-0.951, 0.900-0.977",
+          ", ".join("-".join(f"{x:.3f}" for x in np.percentile(cov[lv], [5, 95])) for lv in cov), src)
+    v = np.array([c["leave_one_out"][k] for k in sorted(c["leave_one_out"])])
+    n = len(v)
+    se = np.sqrt((n - 1) / n * ((v - v.mean(0)) ** 2).sum(0))
+    ivs = ", ".join(f"{out[2200][lv][0] - 1.96 * se[i]:.4f}-{out[2200][lv][0] + 1.96 * se[i]:.4f}" for i, lv in enumerate(cov))
+    check("RECOMPUTED", "AppB6", "registered jackknife: n, standard errors, intervals", "141, 0.0036, 0.0023, 0.8866-0.9006, 0.9408-0.9498",
+          f"{n}, {se[0]:.4f}, {se[1]:.4f}, {ivs}", sc)
+    sj = "results/e432/jackknife_noise.json"
+    w = np.array(load(sj)["leave_one_out_by_set"])  # set x protein x level
+    mcse = np.array([float(np.std(cov[lv], ddof=1)) / math.sqrt(2200) for lv in cov])
+
+    def repaired(part):
+        d = part - part.mean(1, keepdims=True)
+        m = len(part)
+        var = (n - 1) / n * ((d.sum(0) ** 2 - (d ** 2).sum(0)) / (m * (m - 1))).sum(0)
+        return np.sqrt(var), np.sqrt(var + mcse ** 2)
+    clean, whole = repaired(w)
+    avg = w.mean(0)
+    plain = np.sqrt((n - 1) / n * ((avg - avg.mean(0)) ** 2).sum(0))
+    check("RECOMPUTED", "AppB6", "jackknife s.e.: 8,000 orderings / repaired / with MCSE",
+          "0.00145 0.00105 / 0.00118 0.00093 / 0.00147 0.00106",
+          " / ".join(f"{x[0]:.5f} {x[1]:.5f}" for x in (plain, clean, whole)), sj)
+    ends = [[out[2200][lv][0] + 1.96 * repaired(part)[1][i] < lv for i, lv in enumerate(cov)] for part in (w[:10], w[10:])]
+    check("RECOMPUTED", "AppB6", "each half of the sets: both intervals below target", "[[True, True], [True, True]]",
+          str([[bool(x) for x in e] for e in ends]), sj)
+    check("RECOMPUTED", "Sec7.5", "approximate 95% confidence intervals", "89.1-89.6%, 94.3-94.7%",
+          f"{100 * (out[2200][0.90][0] - 1.96 * whole[0]):.1f}-{100 * (out[2200][0.90][0] + 1.96 * whole[0]):.1f}%, "
+          f"{100 * (out[2200][0.95][0] - 1.96 * whole[1]):.1f}-{100 * (out[2200][0.95][0] + 1.96 * whole[1]):.1f}%", sj)
+
+
 def run_section(fn):
     print(f"\n# {fn.__doc__}")
     try:
@@ -1531,8 +1604,8 @@ def main():
         print(f"derived root not found: {ROOT}")
         return 2
     needs = {trigger: "orig", homology: "orig", templates: "class", effect: "class", coverage: "orig",
-             crosscheck: "orig", rev8: "orig", rev9: "orig"}
-    for fn in (atlas, ledgers, trigger, homology, templates, effect, post2022, coverage, crosscheck, rev6, rev7, rev8, rev9):
+             crosscheck: "orig", rev8: "orig", rev9: "orig", rev10: "blocks"}
+    for fn in (atlas, ledgers, trigger, homology, templates, effect, post2022, coverage, crosscheck, rev6, rev7, rev8, rev9, rev10):
         if fn in needs and needs[fn] not in S:
             ERRORS.append(f"{fn.__name__}: not run (a prerequisite section failed)")
             print(f"\nERROR | {fn.__name__} not run: a prerequisite section failed")

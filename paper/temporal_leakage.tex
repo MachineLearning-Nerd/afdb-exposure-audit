@@ -29,9 +29,10 @@ new test for AlphaFold. Exposure means the reference or a close relative was ava
 An error in residue correspondence can make an accurate prediction
 look poor by pairing experimental atoms with the wrong residues.
 
-Across 12 batches of X-ray entries (September to November 2026),
-214 of 400 proteins (54\%) had a close relative by AlphaFold2's training cutoff. This means the same protein or a match with at least 95\%
-identity over the aligned region. Of 400 AlphaFold Database models, 111 listed a template entry containing the same protein. In the ATLAS
+Across 12 batches of X-ray entries (September--November 2026),
+214 of 400 proteins (54\%) had a close relative (the same protein or at
+least 95\% identity over the aligned region) by AlphaFold2's training cutoff. For 210, the relative
+covered at least 80\% of scored residues. Of 400 AlphaFold Database models, 111 listed a template entry containing the same protein. In the ATLAS
 simulation dataset, 91\% of 868 proteins had only training-eligible
 references. For 30 of 82 AlphaFlow test chains the protein of interest
 had a close relative (post hoc), 32 counting fusion partners. In a published template-free comparison we found no clear accuracy advantage
@@ -39,11 +40,11 @@ for structures with a close relative.
 
 In batches 1--4 we mixed two residue numbering schemes. Among
 residues with predicted local distance difference test scores (pLDDT) of
-at least 90, correcting this cut the share with measured lDDT below 0.60
+at least 90, correcting this cut the share with lDDT below 0.60
 from 31.5\% to 0.19\%. We withdraw the failed result of our preregistered coverage test because
 the error corrupted lDDT. We registered the non-blind rerun after finding
-the error and seeing a preliminary result. Mean coverage stayed below nominal but met the registered rule, narrowly
-at 0.95, where five of ten repeats with new splits failed. The intervals
+the error and seeing a preliminary result. Mean coverage was about half a point below nominal, passing the
+registered rule with 200 splits but not 2{,}200. The intervals
 ignore pLDDT.
 \end{abstract}
 
@@ -397,9 +398,18 @@ many of the 120 would have yielded scores under a different rule.
 
 A second search, run locally with MMseqs2 instead of through the RCSB
 service, found close relatives for the same 214 proteins
-(Appendix~\ref{app:queries}). Some of these matches are short. If the match
-must span at least half of the protein, 200 of the 400 (50\%) still have a
-close relative, and at 80\% of the protein 178 do (45\%).
+(Appendix~\ref{app:queries}). A match can be short,
+so we also asked whether the older structure covers the residues we
+scored, meaning that it maps or aligns to them. For 210 of the 214 proteins, a
+single training-era chain covered at least 80\% of them, and for 204 it
+covered all of them. For the other four it
+covered none. The older entries of O60934, P09758 and Q13177 match only
+peptides or fragments of at most 44 residues, and those of P9WJK2 match a
+different region of the protein.
+
+Measured against the whole protein, the matches look shorter, because many
+crystal structures contain only part of a protein. They span at least half
+of it for 200 proteins and at least 80\% for 178.
 
 \begin{table}[!htb]
 \centering
@@ -407,7 +417,8 @@ close relative, and at 80\% of the protein 178 do (45\%).
 The full census uses the corrected mapping and fresh queries.
 October's analysis used the original mapping, which missed three proteins
 in batches 1--4. Each protein counts once per part, with unresolved cases
-retained in the denominator.}
+retained in the denominator. We measured the overlap with scored residues
+only for the full census.}
 \label{tab:homology}
 \small
 \begin{tabular}{@{}lrr@{}}
@@ -423,6 +434,8 @@ No hit at $\ge$30\% identity & 41 (10.2\%) & 10 (7.2\%) \\
 Unresolved & 2 (0.5\%) & 0 (0\%) \\
 \addlinespace
 \textbf{Close relative (first two rows)} & \textbf{214 (53.5\%)} & \textbf{87 (63\%)} \\
+\quad covering $\ge$80\% of the scored residues & 210 (52.5\%) & --- \\
+\quad covering none of them & 4 (1.0\%) & --- \\
 \midrule
 \multicolumn{3}{@{}l}{\emph{Template entries listed in the AFDB model file}}\\
 Entry containing the same protein & 111 (27.8\%) & 45 (32.6\%) \\
@@ -782,14 +795,20 @@ the corrected mapping and rerun protocol on 7~October, so the rerun was
 not blind. It used the original evaluation code, seeds and decision rule
 on 123{,}454 residues from 141 proteins.
 
-Both corrected means fell below nominal coverage, although they passed
-the registered rule. At 0.90 the margin was 0.0031, about one MCSE.
-At 0.95 it was only 0.0007, less than half the MCSE of 0.0017,
-so another defensible correction could reverse that decision.
-Even the choice of random splits matters. In December we repeated the
-corrected test with ten further sets of 200 splits. The rule was met eight
-times at 0.90 and only five times at 0.95. The registered outcome stands,
-but at 0.95 it should be read as borderline.
+Coverage remained slightly below nominal after the correction. Averaged over
+2{,}200 random splits, the 200 registered ones and 2{,}000 more, it was
+89.4\% at the 90\% level and 94.5\% at the 95\% level. Leaving out one protein
+at a time gives approximate 95\% confidence intervals of 89.1--89.6\% and
+94.3--94.7\%. Coverage therefore falls short at both levels, by about half a
+percentage point (Appendix~\ref{app:coverage}).
+
+The corrected run did pass the registered rule, by 0.0031 at 0.90 and
+0.0007 at 0.95, but the pass depends on the number of splits. The rule
+allows a shortfall of three MCSE, and the MCSE shrinks as splits are added.
+Both levels already fail with the first 400 splits, and they fail with all
+2{,}200. We keep the pass as the registered outcome and draw no conclusion
+from it. A new test should treat each protein as one unit, as hierarchical
+conformal methods do \citep{dunn2023,lee2023}.
 
 A pass establishes neither nominal coverage nor the accuracy of the
 lDDT values. For example, applying the same positive scale factor and
@@ -826,7 +845,7 @@ Check & How to apply it & Evidence here \\
 \addlinespace
 \rc Template exposure & \rc Map templates listed in the model file to proteins through SIFTS. & \rc Of 400 models, 111 listed an entry with the same protein (108 with a matching named chain) and 33 remained unresolved. \tabularnewline
 \addlinespace
-\rc Homology exposure & \rc Search the training-era PDB by accession and sequence. Check whether a hit covers the region being scored. & \rc Of 400 proteins, 214 had a close relative, 41 had no hit at $\ge$30\% identity and 2 remained unresolved. \tabularnewline
+\rc Homology exposure & \rc Search the training-era PDB by accession and sequence. Check whether a hit covers the region being scored. & \rc Of 400 proteins, 214 had a close relative. A single chain covered at least 80\% of the scored residues for 210. Another 41 had no hit at $\ge$30\% identity and 2 remained unresolved. \tabularnewline
 \addlinespace
 \rc Residue identity & \rc Prefer per-residue maps in one numbering scheme. For SIFTS segments paired by a constant offset, reject the segment if more than 10\% of pairs differ before filtering. Drop mismatched pairs. & \rc In 18 imposed shifts on four chains, 5--7\% of pairs matched by chance. The original post-2022 code kept chance matches. \tabularnewline
 \addlinespace
@@ -859,8 +878,10 @@ Section~\ref{sec:effect} on these 12 batches.
 The post-2022 census scored only chain~A, and the selection step that
 reduced the candidates to 168 entries is not released. The bootstrap
 treats proteins as independent even when they belong to the same family.
-In both censuses, a local hit may cover only a short domain, while
-searching a single canonical sequence can miss isoform-specific hits.
+We measured how much of the scored region close relatives cover only for
+the 400 proteins of the 12-batch census, not for the excluded proteins or the
+post-2022 census. In both censuses, searching a single canonical sequence
+can miss isoform-specific hits.
 
 In the published evaluations we measured homology exposure and, for
 ESMFold, eligibility by release date. We have not checked whether any
@@ -934,6 +955,7 @@ Nov & Isoform exclusions noticed. The registered admission rule stayed in place.
 30 Dec & Descriptive count of confident errors in batches 1--4 under both mappings. \\
 30 Dec & Full census exposure analysis registered before fresh queries for the 400 scored and 180 excluded proteins. \\
 30 Dec & Verification of the paper registered and run with newly written code, including a replay of batches 1--4 from raw files, the second homology search and the further coverage splits. \\
+30 Dec & Overlap of close relatives with the scored residues and uncertainty of coverage across proteins registered, then calculated. Uncertainty estimate repaired after an independent recount. \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1046,9 +1068,18 @@ at $\ge$30\% identity gained one, leaving 38 instead of 41, and one protein
 moved from the $\ge$95\% class to the same-protein class. Among the
 180 excluded proteins it found two more close relatives, both through matches covering less than 7\%
 of the sequence.
-To measure the span of a match we took the longest stretch that SIFTS maps
-to the protein in one training-era chain, or the longest alignment at
-$\ge$95\% identity, as a share of the UniProt sequence.
+To measure the span of a match relative to the whole protein, we took the
+longest stretch that SIFTS maps to the protein in one training-era chain, or
+the longest alignment at $\ge$95\% identity, as a share of the UniProt sequence.
+
+For the overlap with scored residues, we collected the UniProt positions
+scored for each protein in any batch. A training-era chain covers a position
+if SIFTS maps the chain to that position of the same accession, or if an
+alignment at $\ge$95\% identity pairs the position with a residue of the
+chain. We report the share covered by the best single chain. SIFTS spans can
+include residues that were not resolved in the older structure. We fixed
+three groups in advance, with limits at 10\% and 80\%, and no protein fell
+in the middle one. The lowest share among the 210 proteins was 95\%.
 
 In October all 138 models listed four templates each, released between
 1988 and January 2021. Of the 78 proteins with a same-protein hit,
@@ -1158,8 +1189,33 @@ depended heavily on whether that protein entered the test set.
 Because lDDT takes discrete values stored to four decimal places,
 some observations lie exactly on an endpoint. Counting them as misses
 still gave a pass at 0.95 (0.9453 against 0.9449).
-The ten further sets in Section~\ref{sec:p5} use seeds 200--2199 in blocks
-of 200, each with its own threshold.
+
+The further 2{,}000 splits in Section~\ref{sec:p5} use seeds 200--2199. Over
+all 2{,}200 splits the means were 0.8936 and 0.9453, against thresholds of
+0.8974 and 0.9485. Taken as ten separate sets of 200, the further splits met
+the rule eight times at 0.90 and five times at 0.95. Coverage varied widely
+between single splits, with a 5th to 95th percentile range of 0.818--0.951 at
+0.90 and 0.900--0.977 at 0.95.
+For the confidence intervals we left out each of the 141 proteins in turn and
+recalculated mean coverage over random orderings of the rest. The
+original 400 orderings gave standard errors of 0.0036 and 0.0023, with
+intervals of 0.8866--0.9006 and 0.9408--0.9498, so only the first included
+its target. An independent recount showed that much of this variance came
+from the random orderings. We registered a repair with 20 new sets of 400
+orderings. Within each set we centred the 141 means on their average, and we
+estimated the variance from products of these deviations for the same protein
+in different sets, so that independent ordering errors cancel on average.
+The ordinary jackknife on all 8{,}000 orderings gave standard errors of
+0.00145 and 0.00105, and the repair gave 0.00118 and 0.00093. Adding the
+squared MCSEs of the 2{,}200-split means gave totals of 0.00147 and 0.00106,
+which we used for the intervals in Section~\ref{sec:p5}. Both intervals fall
+below their targets in each half of the 20 sets.
+The intervals treat proteins as independent and describe coverage averaged over
+residues, 14\% of which come from K7PQ54. We knew the means and the ten
+sets when we registered the analysis, and the recount when we registered the
+repair.
+
+
 Two independent implementations reproduced both corrected means exactly,
 and one also reproduced the original failure. Both used the registration
 as their specification without importing the evaluation code.
@@ -1170,13 +1226,16 @@ The repository at \url{https://github.com/MachineLearning-Nerd/afdb-exposure-aud
 provides registrations with timestamp proofs, analysis code, derived
 residue tables and independent checks. It includes SHA-256 hashes of
 downloads and web responses.
-The version that accompanies this revision is tagged \texttt{paper-rev9}.
-At that tag a script runs 304 checks. Of these, 227 recompute numbers in
-this paper from the shipped tables and cached responses, 52 check stored
-outputs against those recomputations, and 25 compare numbers in the paper
-with stored outputs. They cover numbers only. Separately written code also reproduced the December exposure counts and,
+The version that accompanies this revision is tagged \texttt{paper-rev10}.
+At that tag a script runs 317 checks. Of these, 238 recompute numbers in
+this paper from the shipped tables and cached responses, 54 check stored
+outputs against recomputations or their own records, and 25 compare numbers
+in the paper with stored outputs. They cover numbers only. Separately written code also reproduced the December exposure counts and,
 starting from the raw files, the scores and coverage results of batches 1--4.
-Both reports are included.
+A third
+recount covers the overlap with scored residues and both versions of the
+coverage intervals.
+All three reports are included.
 
 Residue tables cover batches 1--4 and the post-2022 census. For batches 5--12
 we list the scored and excluded chains without their scores.

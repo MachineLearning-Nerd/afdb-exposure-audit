@@ -186,6 +186,13 @@ No registered, frozen or historical file was edited.
   and its output. Five timestamp proofs (e428, e430) replaced by their completed
   versions. `code/paper_numbers.py`: new section `rev9()` with 15 checks
   (304 checks: 227 recomputed, 52 reconciled, 25 re-read).
+- **Revision 10 (2026-12-30).** `paper/` replaced by the source's revision 10
+  (git `64311848`): the overlap of close relatives with the scored residues, and
+  the coverage shortfall with its uncertainty (registered analysis e432 and its
+  amendment). Added from the source: both registrations and proofs, results,
+  independent recount, two scripts and their outputs. `code/paper_numbers.py`:
+  new section `rev10()` with 13 checks (317 checks: 238 recomputed,
+  54 reconciled, 25 re-read).
 
 ## Copied files
 
@@ -401,5 +408,16 @@ earlier stamped version was recovered.
 | `audits/e431/e431_results.md` | `docs/e431_results.md` | `c6228fd6881054b38bab54714ffb6348527227f18f1db4b8e68e7aeccbb91fec` | identical | = `295f8798` |
 | `code/experiments/e431_release_tables.py` | `experiments/e431_release_tables.py` | `5cdc86d02127868b102fd6fb535f4e1d34fce51cbdfb7384e684d0098de8c4da` | identical | = `295f8798` |
 | `data/derived/results/e431/release_tables.json` | `results/e431/release_tables.json` | `be8ea005cc94a867782ff13843b1c6ffcdae6fa11c02afd516c0aa1cc6a3a4f0` | identical | = `295f8798` |
+| `registrations/e432_registration.md` | `docs/e432_registration.md` | `478794a4c092ad96dede89c86bd684ec6e2745f57deb5a8549aabb08eb373b8c` | identical | = `64311848` |
+| `registrations/e432_registration.md.ots` | `docs/e432_registration.md.ots` | `c57b9d2ee48c75cd7c74b5a755e0927060d247d9d2c357897abf0f2e6b7fe8ab` | identical | = `64311848` |
+| `registrations/e432_amendment1.md` | `docs/e432_amendment1.md` | `f977abbd4656989cbc27af6900179da9fa2c801d564852a128ddad1e4832183a` | identical | = `64311848` |
+| `registrations/e432_amendment1.md.ots` | `docs/e432_amendment1.md.ots` | `71e45bb7ed825f54c2482c4221c15b9dbed895f6a52f3cce35872cebe06180fa` | identical | = `64311848` |
+| `audits/e432/e432_results.md` | `docs/e432_results.md` | `095002cb48313a379bd5ba208dd87f4ebb66c6be285a9020d03eb7c0faa7bb52` | identical | = `64311848` |
+| `audits/e432/audit_e432.md` | `docs/audit_e432.md` | `a1635840a14ae07fe052b4344bb432582379509cb051d83f5a1648c165be1cd1` | identical | = `64311848` |
+| `code/experiments/e432_overlap_and_coverage.py` | `experiments/e432_overlap_and_coverage.py` | `01a9b3d901bc0e784c4d18535e3315e413a459c3a50f48210fc35cd60e5a0638` | identical | = `64311848` |
+| `code/experiments/e432_jackknife_noise.py` | `experiments/e432_jackknife_noise.py` | `eff5980511b205e021e3db0e4effded4cb871582347e325b4ef79529d24fb428` | identical | = `64311848` |
+| `data/derived/results/e432/overlap.json` | `results/e432/overlap.json` | `2656e3fd437f6e17b14fff566276f65195acbcede73123a194efe0a191c44003` | identical | = `64311848` |
+| `data/derived/results/e432/coverage.json` | `results/e432/coverage.json` | `abc6bb14371039e7319803c4edab521b72aed10e32630400ffa898dd43b2711f` | identical | = `64311848` |
+| `data/derived/results/e432/jackknife_noise.json` | `results/e432/jackknife_noise.json` | `a8cd674763f2eeacd97b175bafc0bac8a3e89be5b62f6741192daa6ea1ce7653` | identical | = `64311848` |
 
 Plus 4,280 cached API response files under `data/derived/data/paper_verification/http/` (1,096), `data/derived/paper/arxiv/verification/cache/v2c/http/` (136), `data/derived/paper/arxiv/verification/cache/v5/http/` (815) and `data/derived/data/e428/http/` (2,233), each byte-identical to the file of the same name in the source repository (each file's name is the SHA-256 of its request; its `sha256` field is the SHA-256 of the response body).
