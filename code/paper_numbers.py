@@ -55,7 +55,7 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import spearmanr
 
-EXPECTED_CHECKS = 289
+EXPECTED_CHECKS = 304
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("data/derived")
 AUD = ROOT.resolve().parent.parent / "audits"   # <release>/audits next to <release>/data/derived
 VER = "paper/arxiv/verification"
@@ -895,7 +895,7 @@ def post2022():
 
 
 # =========================================================================== P5
-def p5_eval(rows, open_interval=False, miss_level=None):
+def p5_eval(rows, open_interval=False, miss_level=None, first_seed=0):
     """Registered P5 (e422 registration 3 / 3A.1): pooled split conformal over 200 accession-level splits."""
     acc, y = [], []
     for r in rows:
@@ -909,7 +909,7 @@ def p5_eval(rows, open_interval=False, miss_level=None):
     n = len(names)
     cov = {0.90: [], 0.95: []}
     miss = np.zeros(n)
-    for seed in range(200):
+    for seed in range(first_seed, first_seed + 200):
         perm = np.random.default_rng(seed).permutation(n)
         t = n // 2
         c = (n - t) // 2
@@ -1434,6 +1434,86 @@ def rev8():
           f"{pct(791, 868 + len(names))}% to {pct(791 + len(names), 868 + len(names))}%", "e420 manifest rows")
 
 
+def rev9():
+    """Revision 9: verification from raw files (e431): second search, match span, further splits, dates (Sec. 6, 7.5, App. B)"""
+    import csv
+    t = load("results/e431/release_tables.json")
+    prot, excl = load("results/e430/proteins.json"), load("results/e430/excluded.json")
+    src = "results/e431/release_tables.json"
+    unresolved = {a for a, r in prot.items() if r["homology"]["class"] == "QUERY_FAILED"}
+
+    def cls(a):
+        r = t["search"][a]
+        return ("QUERY_FAILED" if a in unresolved else "SAME_ACCESSION" if r["same_accession_entries"] else
+                "SEQ95" if r["best_identity"] >= 0.95 else "SEQ30" if r["best_identity"] >= 0.30 else "NOVEL")
+    near = ("SAME_ACCESSION", "SEQ95")
+    mine = {a: cls(a) for a in t["search"]}
+    first = {a: r["homology"]["class"] for a, r in prot.items()}
+    check("RECOMPUTED", "Sec6.1", "second search: close relatives; proteins whose close status differs", "214; 0",
+          f"{sum(mine[a] in near for a in prot)}; {sum((mine[a] in near) != (first[a] in near) for a in prot)}", src)
+    check("RECOMPUTED", "AppB3", "second search: gained a hit; no hit left; moved >=95% to same protein", "3; 38; 1",
+          f"{sum(first[a] == 'NOVEL' != mine[a] for a in prot)}; {sum(mine[a] == 'NOVEL' for a in prot)}; "
+          f"{sum(first[a] == 'SEQ95' and mine[a] == 'SAME_ACCESSION' for a in prot)}", src)
+    more = [a for a, r in excl.items() if mine[a] in near and r["class"] not in near]
+    check("RECOMPUTED", "AppB3", "second search: further close relatives among the 180, longest match < 7%", "2 (True)",
+          f"{len(more)} ({all(t['search'][a]['longest_alignment_at_95'] < 0.07 * t['search'][a]['sequence_length'] for a in more)})",
+          src)
+    for lim, p in ((0.5, "200 (50%)"), (0.8, "178 (45%)")):
+        n = 0
+        for a in prot:
+            r = t["search"][a]
+            if a not in unresolved:
+                n += max(r["longest_alignment_at_95"], r["longest_sifts_span"] if r["same_accession_entries"] else 0) \
+                    >= lim * (r["sequence_length"] or math.inf)  # no length: no alignment, no entry
+        check("RECOMPUTED", "Sec6.1", f"close relative with a match spanning >= {lim:.0%} of the protein", p,
+              f"{n} ({math.floor(100 * n / len(prot) + 0.5)}%)", src)
+    met = {0.90: 0, 0.95: 0}
+    for k in range(1, 11):
+        out, _, _ = p5_eval(S["corr"], first_seed=200 * k)
+        for lv in met:
+            met[lv] += out[lv]["outcome"] == "HOLD"
+    check("RECOMPUTED", "Sec7.5", "ten further sets of 200 splits meeting the rule at 0.90 / 0.95", "8/5",
+          f"{met[0.90]}/{met[0.95]}", "results/e427/batches, seeds 200-2199")
+    d = t["alphaflow_test_dates"]
+    rows = list(csv.DictReader((ROOT / "data/e428/alphaflow/atlas_test.csv").open()))
+    reconcile("AppB4", "AlphaFlow test chains: PDB release dates equal the split file",
+              {r["name"]: r["release_date"] for r in rows}, {k: v["release"] for k, v in d.items()}, src)
+    check("RECOMPUTED", "AppB4", "AlphaFlow test chains deposited by 2019-05-01 / earliest release", "23 / 2019-05-01",
+          f"{sum(v['deposit'] <= '2019-05-01' for v in d.values())} / {min(v['release'] for v in d.values())}", src)
+    ent = {r["name"][:4]: r["release_date"] for r in rows}
+    check("RECOMPUTED", "AppB4", "ESMFold-eligible entries / test entries", "38/80",
+          f"{sum(x <= '2020-05-01' for x in ent.values())}/{len(ent)}", "data/e428/alphaflow/atlas_test.csv")
+    cache, days = Cache("data/e428/http"), []
+    for r in load("results/e428/t_structures.json"):
+        st_, body = cache.get("GET", f"https://data.rcsb.org/rest/v1/core/entry/{r['pdb'].upper()}")
+        if st_ == 200:
+            days.append(json.loads(body)["rcsb_accession_info"]["initial_release_date"][:10])
+    check("RECOMPUTED", "AppB4", "Terwilliger structures: release range, released in June 2022", "2021-12-08 to 2022-06-29, 15",
+          f"{min(days)} to {max(days)}, {sum(x >= '2022-06-01' for x in days)}", "e428 HTTP cache")
+    dl = Counter(x["result"] for x in t["download_check"])
+    check("RE-READ", "Data", "census files downloaded again / byte-identical", "320/195",
+          f"{sum(dl.values())}/{dl['identical']}", src)
+    old = load("results/e421/labeled_residues_with_plddt.json")
+    new = load("results/e427/e421_relabel/census_results.json")
+    prev = {k for k, v in load("results/e421/census_results.json").items() if v["status"] == "ok"}
+    now = {k for k, v in new.items() if v["status"] == "ok"}
+    both = prev & now
+    check("RECOMPUTED", "AppB5", "original rows without a valid lDDT / repeated positions", "1/440",
+          f"{sum(not fin(x['lddt']) for x in old)}/{len(old) - len({(x['entry'], x['uniprot_pos']) for x in old})}",
+          "results/e421")
+    in_both = [x for x in old if x["entry"] in both]
+    check("RECOMPUTED", "AppB5", "residues: new entries; shared entries before -> after", "12717; 23885 -> 24814",
+          f"{sum(len(new[k]['labels']) for k in now - prev)}; {len(in_both)} -> {sum(len(new[k]['labels']) for k in both)}",
+          "results/e421 + results/e427/e421_relabel")
+    low = lambda ks: sum(x["plddt"] < 50 for k in ks for x in new[k]["labels"])  # noqa: E731
+    check("RECOMPUTED", "AppB5", "pLDDT < 50: new entries; shared entries before -> after", "145; 173 -> 169",
+          f"{low(now - prev)}; {sum(x['plddt'] < 50 for x in in_both)} -> {low(both)}", "same")
+    man = load("results/e420/source_availability_manifest.json")["rows"]
+    kept = {a for r in man if r["inclusion_status"] == "included" for a in r["accessions"]}
+    lost = {a for r in man if r.get("failure_code") == "afdb_sequence_checksum_invalid" for a in r["accessions"]} - kept
+    check("RECOMPUTED", "Sec4", "ATLAS proteins lost to the checksum rule", 5, len(lost), "e420 manifest rows")
+
+
 def run_section(fn):
     print(f"\n# {fn.__doc__}")
     try:
@@ -1451,8 +1531,8 @@ def main():
         print(f"derived root not found: {ROOT}")
         return 2
     needs = {trigger: "orig", homology: "orig", templates: "class", effect: "class", coverage: "orig",
-             crosscheck: "orig", rev8: "orig"}
-    for fn in (atlas, ledgers, trigger, homology, templates, effect, post2022, coverage, crosscheck, rev6, rev7, rev8):
+             crosscheck: "orig", rev8: "orig", rev9: "orig"}
+    for fn in (atlas, ledgers, trigger, homology, templates, effect, post2022, coverage, crosscheck, rev6, rev7, rev8, rev9):
         if fn in needs and needs[fn] not in S:
             ERRORS.append(f"{fn.__name__}: not run (a prerequisite section failed)")
             print(f"\nERROR | {fn.__name__} not run: a prerequisite section failed")

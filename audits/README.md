@@ -92,3 +92,9 @@ audit (PASS-with-notes) and `audit_e430.py` its script, written without
 importing the study code. The script reads the project repository (path in its
 header), including checkpoints of batches 5-12 that are not shipped here, so it
 is included for inspection. `code/paper_numbers.py` replays the classes offline.
+
+## `e431/`: verification from the raw files
+
+`e431_results.md` reports a check of every claim in revision 8 with newly
+written code, against rules fixed in `registrations/e431_registration.md`
+before it ran, and the corrections it led to in revision 9.

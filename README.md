@@ -35,7 +35,9 @@ Internal analysis identifiers used throughout (paper, Appendix A):
 **e422** preregistered census (dispatch/evaluation chain e422–e426);
 **e427** residue-numbering repair, replay, relabel and corrected P5 rerun;
 **e428** homology exposure in two published evaluations (paper Section 6.4);
-**e430** exposure over all 12 census batches (paper Sections 6.1 and 6.2).
+**e430** exposure over all 12 census batches (paper Sections 6.1 and 6.2);
+**e431** verification of the whole paper from the raw files, with a second
+homology search and further coverage splits.
 **V1–V7** are the paper-verification analyses registered in
 `registrations/verification/REGISTRATION.md`.
 
@@ -44,14 +46,14 @@ Internal analysis identifiers used throughout (paper, Appendix A):
 ```sh
 python3.12 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-python -I code/paper_numbers.py      # 289 checks of the paper's numbers -> "289/289 checks OK" / "ALL CHECKS OK"
+python -I code/paper_numbers.py      # 304 checks of the paper's numbers -> "304/304 checks OK" / "ALL CHECKS OK"
 python -I code/reproduce_p5.py       # Table 3 from the ledgers -> "ALL MATCH" with the registered evaluator
 ```
 
 `paper_numbers.py` prints one line per check with its class, the value in
 the paper, the value obtained, and the source:
 
-- **RECOMPUTED (214)**: computed by the script itself from row- or
+- **RECOMPUTED (227)**: computed by the script itself from row- or
   request-level inputs in `data/derived/` — the census ledgers, the e420
   receipts (release dates against 2018-04-30 and the AFDB
   `modelCreatedDate`), the e421 census rows, the RCSB/UniProt caches (the V2/
@@ -70,7 +72,7 @@ the paper, the value obtained, and the source:
   exclusions, and the confident-error counts of batches 1-4. P5 means, MCSEs and thresholds are
   recomputed with the script's own implementation of the registered
   protocol. Percentages use computed numerators.
-- **RECONCILED (51)**: a stored output compared with that recomputation at
+- **RECONCILED (52)**: a stored output compared with that recomputation at
   1e-12 (for example the V1/V2/V5/V6 outputs, the post-2022 `summary.json`,
   the registered evaluator's P5 mean, MCSE and threshold, the two P5
   reimplementations cited in Section 7.5, the per-segment row counts and
@@ -79,12 +81,12 @@ the paper, the value obtained, and the source:
   independent label audit, the replay report, the excluded-residue counts,
   the e420 manifest, the e428 and e430 class counts in `stats.json`), plus the canonical digests of the 8 ledger
   checkpoints.
-- **RE-READ (24)**: numbers that need raw third-party files not shipped
+- **RE-READ (25)**: numbers that need raw third-party files not shipped
   here (the 9qj6 SIFTS segment and the raw-file realignment for Figure 1,
   the V7 trigger counts, the 36-segment independent label audit, the
   biotite cross-check, its count of SIFTS segments per scored chain segment
   and the 16 + 57 excluded residues in `audits/label_crosscheck_biotite/`,
-  the V5 count of templates confirmed by chain name, the software recorded in the 400 AFDB model files, and the three r.m.s.d.
+  the V5 count of templates confirmed by chain name, the software recorded in the 400 AFDB model files, the outcome of downloading 320 census files again, and the three r.m.s.d.
   statistics of Section 6.4, which need the Terwilliger et al. workbook); each is also covered by a RECONCILED
   check where the shipped data allow one.
 
@@ -103,11 +105,11 @@ file, and the facts quoted from the two published evaluations in Section 6.4
 workbook median of 0.954 Å over 102 structures, the AlphaFlow and ESMFold
 cutoffs, and the 1,265 training ensembles stated in the AlphaFlow paper), which are recorded with their sources in
 `audits/e428/e428_results.md` ("Source check"). The paper's data statement describes
-the 289 checks by class (214 / 51 / 24).
+the 304 checks by class (227 / 52 / 25).
 
 The script imports nothing from `code/experiments`, `code/verification` or
-`reproduce_p5.py`. It exits 0 only if all 289 checks ran and passed, 1 if a
-check differs, and 2 if an input is missing, a section fails, or the number of checks is not 289. `reproduce_p5.py` is a standalone implementation of the
+`reproduce_p5.py`. It exits 0 only if all 304 checks ran and passed, 1 if a
+check differs, and 2 if an input is missing, a section fails, or the number of checks is not 304. `reproduce_p5.py` is a standalone implementation of the
 registered P5 protocol (it imports nothing from `code/experiments/`). Before
 computing, it verifies each ledger checkpoint's stored canonical digest and
 its `MANIFEST.sha256` entry; it then requires the mean, MCSE and threshold to
@@ -146,7 +148,8 @@ code/
   tools/extract_e421_model_table.py   how the post-2022 AFDB model table was produced (new)
 audits/                      independent audit write-ups and scripts (historical, unchanged), and
                              label_crosscheck_biotite/ (new: biotite cross-check of the corrected labels),
-                             e428/ and e430/ (results write-up, independent audit and its script)
+                             e428/ and e430/ (results write-up, independent audit and its script),
+                             e431/ (results of the verification from raw files)
 registrations/               registrations, freeze/dispatch/binding/receipt records, correction
                              of record, runbook, verification registration, and .ots proofs   (0.4 MB)
   stamped_versions/          earlier exact versions of records whose OTS proof stamps that version
@@ -218,6 +221,8 @@ W=$PWD                                           # several scripts need an absol
 | Table 1 (templates, October column), Sec. 6.2 and App. B.3 (45/88/5; 43 vs 35; template dates) | `python -I paper/arxiv/verification/v5_templates.py $W rerun/v5.json` | the 138 AFDB model files in `results/e422/raw` (`fetch_raw.py --set e422`, 38.6 MB), cached PDBe SIFTS and RCSB responses | `out/v5_templates.json` | AFDB model files; lookups offline. Without the model files, `paper_numbers.py` recomputes the classes from `v5_afdb_template_table.json` and the same cache |
 | Table 1 (full census), Sec. 6.1, 6.2, App. B.3 (214/400; 111/400; 88/141, 74/132, 52/127; 131/180; 316/520) | `experiments/e430_census_exposure.py $W` | corrected checkpoints of batches 1–12 and 400 AFDB model files (not shipped) | `results/e430/*.json` | network and unshipped inputs. `paper_numbers.py` replays every homology and template class offline from the shipped caches |
 | Sec. 4, App. B.1 (1,999/1,713/789; 881/1,698; isoform exclusions 120/918; 2,117 chains without a model) | `experiments/e430_release_flow.py $W` | corrected checkpoints of batches 1–12, stored AFDB responses (not shipped) | `results/e430/census_flow.json` | counts: `code/paper_numbers.py`, offline |
+| Sec. 6.1 and App. B.3 (second search: 214, 200, 178), App. B.4 (deposition dates) | `experiments/e431_release_tables.py $W` | MMseqs2 output, SIFTS and PDB bulk files (not shipped) | `results/e431/release_tables.json` | counts: `code/paper_numbers.py`, offline |
+| Sec. 7.5 (ten further sets of 200 splits: 8 and 5) | `code/paper_numbers.py` | corrected ledger | stdout | offline |
 | Sec. 7.3 (34,379/109,064 and 214/114,468 confident errors) | `code/paper_numbers.py` | both ledgers | stdout | offline |
 | Fig. 3 of the earlier revision (not in the final paper; its numbers are in Table 1) | `python -I paper/arxiv/verification/make_figures_rev3.py $W` | `out/v2…`, `out/v5…` | `paper/arxiv/figures/rev3/f3_exposure.pdf` | offline |
 | Sec. 4 (Model versions): post-2022 model types (93 files: 6 ColabFold v1.5.2, 87 AlphaFold Monomer v2.0; no ColabFold model among the 85 proteins of the exposure comparison) | `python -I code/tools/extract_e421_model_table.py data/derived _work/data/e427/e421_raw data/derived/results/e427/e421_relabel/afdb_model_table.json` (from the repo root); counts: `code/paper_numbers.py` | the AFDB files of the post-2022 relabel (`fetch_raw.py --set e421relabel`) | `afdb_model_table.json` | AFDB files for the table; counts offline |
@@ -254,11 +259,23 @@ row reached the label ledger (`summary.ledger_rows == 0`). The registered
 script is kept byte-identical and does not test this;
 `code/paper_numbers.py` does (check "receipt: ledger_rows == 0").
 
-### Verified for revision 8 (2026-12-30)
+### Verified for revision 9 (2026-12-30)
 
-`paper_numbers.py` 289/289 (214 RECOMPUTED, 51 RECONCILED, 24 RE-READ) and
+`paper_numbers.py` 304/304 (227 RECOMPUTED, 52 RECONCILED, 25 RE-READ) and
 `reproduce_p5.py` ALL MATCH, both offline. Revision 8 added section `rev8()`
-(54 checks) and dropped one check of a number no longer in the paper.
+(54 checks) and dropped one check of a number no longer in the paper; revision 9
+added section `rev9()` (15 checks).
+
+### Verification from the raw files (e431)
+
+Separately written code rescored batches 1-4 from the raw files, repeated the
+coverage test, rebuilt the census flow of all 12 batches and searched for
+relatives with a local MMseqs2 run instead of the RCSB service. Every headline
+count was reproduced; `audits/e431/e431_results.md` lists what was confirmed,
+the descriptions corrected in revision 9 and what cannot be checked.
+`results/e431/release_tables.json` holds, per protein, the figures behind the
+second search. The raw alignments (10 MB) and bulk files are not shipped; their
+SHA-256 digests are in that file.
 
 ### Verified for the October release (2026-10-09)
 
@@ -338,9 +355,9 @@ reproduced the reviewer's cross-check output exactly (494 of 495 segments).
 - **Not reproducible from this release**: the step that reduced the
   post-2022 census's candidates (X-ray entries at 2.5 Å or better released
   after 2022-06-02; 33,517 on 2026-09-05) to the 168 entries of
-  `data/derived/results/e421/qualifying_entries.json`. It included a filter on
-  entry size (fewer than 5,000 atoms; `registrations/e421_registration.md`),
-  and its code is not in this release; only the resulting list is. That census
+  `data/derived/results/e421/qualifying_entries.json`. The plan included a filter on entry size (fewer than 5,000 atoms;
+  `registrations/e421_registration.md`), but some selected entries exceed it in
+  total atoms, and the code is not in this release; only the resulting list is. That census
   also scored author chain A of each entry only (`CHAIN = "A"` in
   `code/experiments/e427_e421_relabel.py`; `chain = "A"` in
   `e421_census_fixed.py`).
