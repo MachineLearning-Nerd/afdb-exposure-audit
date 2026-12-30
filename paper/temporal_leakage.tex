@@ -112,10 +112,9 @@ our preregistered coverage test with the corrected mapping. The checks in Table~
 for both problems in other comparisons.
 
 The numbering error came to light after batch~4, when we had
-collected entries released through \mbox{2026-10-04}. We paused collection on 7~October to correct the mapping and rerun
+collected entries released through \mbox{2026-10-04}. We paused collection to correct the mapping and rerun
 a test of how often prediction intervals contained the measured lDDT.
-The rerun finished on 9~October, before collection resumed on
-11~October 2026. We therefore kept batches 1--4 for the correction study and coverage
+Collection resumed only after the rerun had finished. We therefore kept batches 1--4 for the correction study and coverage
 test. The main exposure estimates use all 12 batches with the corrected
 mapping.
 
@@ -256,8 +255,8 @@ On 2026-09-09 we registered the census design, analysis code and
 predictions before any of these entries appeared.
 Two amendments before collection shortened batch~1 to 48 hours and fixed
 the code that starts each batch. That first batch contained no weekly PDB
-release day and was empty. We wrote the first exposure plans on 7 and 8 October 2026.
-On 30 December 2026 we registered the full census exposure analysis
+release day and was empty. We wrote the first exposure plans in October 2026, after batch~4, and
+registered the full census exposure analysis in December
 before running any of its queries (Appendix~\ref{app:provenance}).
 
 Under the registered access and rate limits we could not download
@@ -282,8 +281,8 @@ mapping. For all but one of the 120, the stored AFDB response also listed
 a canonical model. For another 60 proteins we found no admissible
 version~6 model.
 
-We noticed these exclusions in November 2026 and kept the registered rule
-so that all batches followed the same procedure. In December we traced them
+We noticed these exclusions during collection and kept the registered rule
+so that all batches followed the same procedure. Later we traced them
 to the rule itself. They have nothing to do with the numbering error.
 
 \paragraph{Census totals.} Of 1{,}999 entries enumerated across 12 batches,
@@ -383,7 +382,7 @@ that date (Section~\ref{sec:channels}).
 Every census entry appeared more than eight years after AlphaFold2's
 training cutoff. Even so, we found a close relative in the training-era
 PDB for 214 of 400 proteins (54\%), compared with 87 of 138 (63\%)
-in October (Table~\ref{tab:homology}).
+in October (Figure~\ref{fig:exposure}, Table~\ref{tab:homology}).
 Only 41 proteins (10\%) had no hit at $\ge$30\% identity, against
 10 of 138 (7\%) in October.
 
@@ -410,6 +409,17 @@ different region of the protein.
 Measured against the whole protein, the matches look shorter, because many
 crystal structures contain only part of a protein. They span at least half
 of it for 200 proteins and at least 80\% for 178.
+
+\begin{figure}[tbp]
+\centering
+\includegraphics[width=0.97\textwidth]{rev11/f3_exposure.pdf}
+\caption{Strongest match in the training-era PDB for each census protein.
+Darker blue means a closer match, and the two darkest shades together are
+the close relatives. The middle bars split the 400 scored proteins by the
+batch in which each first received a score. Excluded proteins had no
+admitted model. Numbers inside the bars count proteins.}
+\label{fig:exposure}
+\end{figure}
 
 \begin{table}[!htb]
 \centering
@@ -451,7 +461,7 @@ we use. When we repeated the searches in December, 86 of the original
 three proteins added by the correction also had one, which makes 88 of
 141 (62\%) for batches 1--4. Counting each protein in the batch where it
 first received a score, the share fell to 74 of 132 (56\%) in batches
-5--8 and 52 of 127 (41\%) in batches 9--12.
+5--8 and 52 of 127 (41\%) in batches 9--12 (Figure~\ref{fig:exposure}).
 Proteins that researchers crystallise often may enter the census early,
 leaving less studied proteins to appear later. We did not test this
 interpretation.
@@ -696,8 +706,8 @@ looks like a mistake by an overconfident model. In batches 1--4,
 under the original mapping (31.5\%). After correction, 214 of 114{,}468
 met this definition of a confident error (0.19\%).
 The percentages describe different sets of high-confidence residues.
-We computed these descriptive counts on 30 December 2026 without
-preregistering them.
+We computed these descriptive counts after the census had finished,
+without preregistering them.
 
 \paragraph{When the code switched numbering schemes.}
 Of 492 SIFTS segments mapped to the original 138 proteins, only 488
@@ -791,7 +801,7 @@ alongside the timestamped correction notice (Appendix~\ref{app:provenance}).
 After discovering the error we tried an early correction outside the
 registered pipeline and obtained mean coverage of 0.898 and 0.947 on
 122{,}024 residues. We already knew these results when we registered
-the corrected mapping and rerun protocol on 7~October, so the rerun was
+the corrected mapping and rerun protocol, so the rerun was
 not blind. It used the original evaluation code, seeds and decision rule
 on 123{,}454 residues from 141 proteins.
 
@@ -913,49 +923,57 @@ the model.
 \section{Provenance}
 \label{app:provenance}
 
-Table~\ref{tab:timeline} dates the decisions and analyses.
 A registration fixes an analysis plan with its code and predictions
 in a version-controlled repository. We call an analysis preregistered
 if registration preceded every lDDT value used in it.
 OpenTimestamps \citep{opentimestamps} anchors a file's SHA-256 hash
-in the Bitcoin blockchain. Registrations and intermediate outputs carry
+in the Bitcoin blockchain. The proof for the census registration is
+anchored in a block of 9~September 2026, two days before collection
+began. Later registrations and intermediate outputs carry
 timestamped hashes, as does the dated notice withdrawing the original
-coverage outcome. The repository README links the analyses to their
+coverage outcome.
+
+Table~\ref{tab:changes} lists the main changes and additions to our
+registered plans. Batch~11 ran one week late with its release window
+unchanged, as the registered rule for missed batches allowed. We registered the verification of this paper and the analyses of overlap and
+coverage uncertainty before running them.
+The repository gives a dated timeline of all analyses. Its README links them to their
 code and outputs, including reports of the independent checks
 (Sections~\ref{sec:published}, \ref{sec:scope} and~\ref{sec:p5}).
 
 \begin{table}[!htb]
 \centering
-\caption{Census and correction timeline. Events within a day appear in
-order, except that exposure analyses appear last for that day.}
-\label{tab:timeline}
+\caption{Main changes and additions to the registered plans.}
+\label{tab:changes}
 \small
-\begin{tabular}{@{}lp{13.2cm}@{}}
+\newcommand{\rc}{\raggedright}
+\begin{tabular}{@{}p{3.9cm}p{6.5cm}p{4.9cm}@{}}
 \toprule
-Date (2026) & Event \\
+Registered plan & What changed, and what we knew & Effect on the results \\
 \midrule
-9 Sep & Census design, analysis code and predictions registered. The OpenTimestamps proof is anchored in a Bitcoin block of that day (18:15 UTC). \\
-10 Sep & Two amendments shortened batch~1 to 48~h and fixed the code that starts each batch. \\
-11 Sep & Census began at $T_0$ with eligibility based on later releases and earlier AFDB version~6 creation dates. \\
-4--5 Oct & Coverage test failed at both levels after batch~4. \\
-7 Oct & A post hoc check traced K7PQ54's low lDDT in 9qj6 to the numbering error. Collection paused. \\
-7 Oct & An unregistered preliminary calculation with an early correction gave mean coverage of 0.898 at 0.90 and 0.947 at 0.95. \\
-7 Oct & Corrected mapping, rerun protocol and correction notice registered. \\
-7 Oct & Rescoring used stored files with both mappings for batches 1--4 and fresh downloads with the corrected mapping for the post-2022 census. \\
-7 Oct & Independent check of the correction and both rescoring analyses. \\
-7 Oct & Plan written for training and homology analyses (Sections~\ref{sec:atlas} and~\ref{sec:homexp}). Homology searches run. \\
-8 Oct & Addenda written and timestamped for extended homology, templates, associations and numbering checks. Analyses run (Sections~\ref{sec:tmplexp}, \ref{sec:effect} and~\ref{sec:detect}). \\
-9 Oct & A second parser checked the mapping across all 495 chain segments. \\
-9 Oct & The registered rerun passed both thresholds on corrected lDDT values. \\
-9 Oct & Two independent implementations reproduced the rerun. \\
-11 Oct & Collection resumed with batch~5. \\
-Nov & Isoform exclusions noticed. The registered admission rule stayed in place. \\
-29 Nov & Processing finished for batches 11 and 12. Batch~11 ran one week late with its release window unchanged. \\
-30 Dec & Isoform exclusions traced to our model selection rule. \\
-30 Dec & Descriptive count of confident errors in batches 1--4 under both mappings. \\
-30 Dec & Full census exposure analysis registered before fresh queries for the 400 scored and 180 excluded proteins. \\
-30 Dec & Verification of the paper registered and run with newly written code, including a replay of batches 1--4 from raw files, the second homology search and the further coverage splits. \\
-30 Dec & Overlap of close relatives with the scored residues and uncertainty of coverage across proteins registered, then calculated. Uncertainty estimate repaired after an independent recount. \\
+\rc Pair residues with the registered code and test coverage after batch~4 (Section~\ref{sec:p5}). &
+\rc The test failed and we found the numbering error. After seeing a preliminary corrected result, we registered a corrected mapping and a rerun. &
+\rc The original result is withdrawn. The rerun is not blind. \tabularnewline
+\addlinespace
+\rc Average coverage over 200 random splits (Section~\ref{sec:p5}). &
+\rc Knowing that the rerun had passed, we added 2{,}000 splits without registering them. &
+\rc The rerun passes with 200 splits but not with 2{,}200. We draw no conclusion from the pass. \tabularnewline
+\addlinespace
+\rc Estimate coverage uncertainty from 400 random orderings (Appendix~\ref{app:coverage}). &
+\rc A recount showed that much of the variance came from the orderings. Knowing this, we registered a repair with 8{,}000. &
+\rc At 0.90 the interval no longer includes the target. We report both versions. \tabularnewline
+\addlinespace
+\rc Count a fusion chain in the AlphaFlow test set if either protein has a close relative (Section~\ref{sec:published}). &
+\rc After inspecting the matches, we also counted chains through the protein of interest alone. &
+\rc 30 of 82 chains instead of 32. We report both. \tabularnewline
+\addlinespace
+\rc Test predictions about coverage within pLDDT bands from batch~8 onwards. &
+\rc We evaluated them but do not report the results here. &
+\rc No result in this paper uses them. \tabularnewline
+\addlinespace
+\rc Not in any plan. &
+\rc After the census had finished, we counted confident errors in batches 1--4 (Section~\ref{sec:detect}) and split the excluded proteins by cause (Section~\ref{sec:homexp}). &
+\rc Both counts are descriptive. \tabularnewline
 \bottomrule
 \end{tabular}
 \end{table}
@@ -1226,11 +1244,12 @@ The repository at \url{https://github.com/MachineLearning-Nerd/afdb-exposure-aud
 provides registrations with timestamp proofs, analysis code, derived
 residue tables and independent checks. It includes SHA-256 hashes of
 downloads and web responses.
-The version that accompanies this revision is tagged \texttt{paper-rev10}.
-At that tag a script runs 317 checks. Of these, 238 recompute numbers in
-this paper from the shipped tables and cached responses, 54 check stored
+The version that accompanies this revision is tagged \texttt{paper-rev11}.
+At that tag a script runs 322 checks. Of these, 243 recompute numbers in
+this paper or dates in its timeline from the shipped tables and cached responses, 54 check stored
 outputs against recomputations or their own records, and 25 compare numbers
-in the paper with stored outputs. They cover numbers only. Separately written code also reproduced the December exposure counts and,
+in the paper with stored outputs. None of them checks wording.
+Separately written code also reproduced the December exposure counts and,
 starting from the raw files, the scores and coverage results of batches 1--4.
 A third
 recount covers the overlap with scored residues and both versions of the
@@ -1240,7 +1259,7 @@ All three reports are included.
 Residue tables cover batches 1--4 and the post-2022 census. For batches 5--12
 we list the scored and excluded chains without their scores.
 We evaluated the registered predictions about coverage within pLDDT bands
-at batch~8 in November 2026, after the comparison in
+at batch~8, after the comparison in
 Section~\ref{sec:effect} and before the December exposure analysis.
 This paper omits those results, and the repository omits their output files.
 

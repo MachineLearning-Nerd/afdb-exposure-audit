@@ -48,14 +48,14 @@ uncertainty of coverage across proteins (Sections 6.1 and 7.5).
 ```sh
 python3.12 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
-python -I code/paper_numbers.py      # 317 checks of the paper's numbers -> "317/317 checks OK" / "ALL CHECKS OK"
+python -I code/paper_numbers.py      # 322 checks of the paper's numbers -> "322/322 checks OK" / "ALL CHECKS OK"
 python -I code/reproduce_p5.py       # Table 3 from the ledgers -> "ALL MATCH" with the registered evaluator
 ```
 
 `paper_numbers.py` prints one line per check with its class, the value in
 the paper, the value obtained, and the source:
 
-- **RECOMPUTED (238)**: computed by the script itself from row- or
+- **RECOMPUTED (243)**: computed by the script itself from row- or
   request-level inputs in `data/derived/` — the census ledgers, the e420
   receipts (release dates against 2018-04-30 and the AFDB
   `modelCreatedDate`), the e421 census rows, the RCSB/UniProt caches (the V2/
@@ -100,18 +100,18 @@ alignment scores +2/−1/−2), the post-2022 census's candidate count (33,517
 X-ray entries after 2022-06-02, RCSB search of 2026-09-05) and its
 5,000-atom size filter, both stated in `registrations/e421_registration.md`
 rather than in a data file, the ATLAS archive and check dates (2026-08-30, 2026-09-04),
-and the registration and amendment dates of the Appendix A timeline (9–10
+and the registration and amendment dates in `TIMELINE.md` (9–10
 September), which are attested by the `.ots` proofs rather than by a data
 file, and the facts quoted from the two published evaluations in Section 6.4
 (their 1.0 Å and 2.3 Å medians, release and deposition windows, the
 workbook median of 0.954 Å over 102 structures, the AlphaFlow and ESMFold
 cutoffs, and the 1,265 training ensembles stated in the AlphaFlow paper), which are recorded with their sources in
 `audits/e428/e428_results.md` ("Source check"). The paper's data statement describes
-the 317 checks by class (238 / 54 / 25).
+the 322 checks by class (243 / 54 / 25).
 
 The script imports nothing from `code/experiments`, `code/verification` or
-`reproduce_p5.py`. It exits 0 only if all 317 checks ran and passed, 1 if a
-check differs, and 2 if an input is missing, a section fails, or the number of checks is not 317. `reproduce_p5.py` is a standalone implementation of the
+`reproduce_p5.py`. It exits 0 only if all 322 checks ran and passed, 1 if a
+check differs, and 2 if an input is missing, a section fails, or the number of checks is not 322. `reproduce_p5.py` is a standalone implementation of the
 registered P5 protocol (it imports nothing from `code/experiments/`). Before
 computing, it verifies each ledger checkpoint's stored canonical digest and
 its `MANIFEST.sha256` entry; it then requires the mean, MCSE and threshold to
@@ -134,13 +134,14 @@ which chains were scored or excluded, without their lDDT or pLDDT values.
 
 ```
 paper/                       temporal_leakage.tex (final), references.bib, rendered PDF,
-                             figures/rev4/*.pdf (final figures) and figures/rev3/*.pdf (earlier revision)   (0.5 MB)
+                             figures/rev4/*.pdf (Figures 1 and 3), figures/rev11/f3_exposure.pdf (Figure 2) and figures/rev3/*.pdf (earlier revision)   (0.5 MB)
+TIMELINE.md                  dated list of registrations, corrections and analyses
 code/
   experiments/               registered pipeline code e420*, e421*, e422*–e428*, e430* (byte-identical;
                              e421_conformal.py is included only because the e422 freeze binds it
                              as the source of the registered pLDDT grid)
   tests/                     registered unit tests for e422–e427 (run in a work root, see below)
-  verification/              V1–V7 scripts, make_figures_rev3.py and make_figures_rev4.py (byte-identical)
+  verification/              V1–V7 scripts, make_figures_rev3.py, make_figures_rev4.py and make_figure_exposure_rev11.py (byte-identical)
   audit/                     independent-audit scripts whose outputs the paper cites
   reproduce_p5.py            standalone P5 recomputation with input digest checks (new)
   paper_numbers.py           checks every traceable paper number (new; RECOMPUTED/RECONCILED/RE-READ)
@@ -229,11 +230,12 @@ W=$PWD                                           # several scripts need an absol
 | Sec. 7.5 and App. B.6 (coverage over 2,200 splits, intervals) | `experiments/e432_overlap_and_coverage.py $W coverage`, `experiments/e432_jackknife_noise.py $W` | corrected ledger | `results/e432/{coverage,jackknife_noise}.json` | splits and intervals: `code/paper_numbers.py`, offline |
 | App. B.6 (ten further sets of 200 splits: 8 and 5) | `code/paper_numbers.py` | corrected ledger | stdout | offline |
 | Sec. 7.3 (34,379/109,064 and 214/114,468 confident errors) | `code/paper_numbers.py` | both ledgers | stdout | offline |
+| Fig. 2 (exposure by batch group and for the excluded proteins) | `python -I code/verification/make_figure_exposure_rev11.py data/derived rerun/fig` (from the repo root) | `results/e430/{proteins,excluded}.json` | `paper/figures/rev11/f3_exposure.pdf` | offline; counts: `code/paper_numbers.py` |
 | Fig. 3 of the earlier revision (not in the final paper; its numbers are in Table 1) | `python -I paper/arxiv/verification/make_figures_rev3.py $W` | `out/v2…`, `out/v5…` | `paper/arxiv/figures/rev3/f3_exposure.pdf` | offline |
 | Sec. 4 (Model versions): post-2022 model types (93 files: 6 ColabFold v1.5.2, 87 AlphaFold Monomer v2.0; no ColabFold model among the 85 proteins of the exposure comparison) | `python -I code/tools/extract_e421_model_table.py data/derived _work/data/e427/e421_raw data/derived/results/e427/e421_relabel/afdb_model_table.json` (from the repo root); counts: `code/paper_numbers.py` | the AFDB files of the post-2022 relabel (`fetch_raw.py --set e421relabel`) | `afdb_model_table.json` | AFDB files for the table; counts offline |
 | Sec. 6.3 exposure effect (40 vs 45 proteins; 0.016 [0.003, 0.032] …) | `python -I paper/arxiv/verification/v6_exposure_effect.py $W rerun/v6.json` | `results/e427/e421_relabel/census_results.json`, `out/v2`, `out/v2c` | `out/v6_exposure_effect.json` | offline. V6 reads `out/v2…` and `out/v2c…` from the `out/` directory next to the script, not from the root argument: run the work-root copy so that both point to the same tree |
 | Sec. 7.1, Fig. 1 (9qj6: shift 34; 0.198/0.199 → 0.993/0.995; 472/471) | `python -I paper/arxiv/verification/audit/k7pq54_mapping_audit.py --pdb … --sifts … --af … --checkpoints results/e422/batches/e422_batch04_checkpoint.json --output rerun/k7.json`; figure via `make_figures_rev4.py $W rerun/fig` | 3 raw files (`fetch_raw.py --set 9qj6`) | `audit/k7pq54_9qj6_audit.json`; `f1_mechanism.pdf` | 3 files from network; figure offline |
-| Table 2, Fig. 2, Sec. 7.2 (488/495 segments, 188 changed, 151 > 0.2, 116 → 0 chains, 13 entries, +6,465/−916 residue positions) | `python -I paper/arxiv/verification/make_figures_rev4.py $W rerun/fig` (F2) and `code/paper_numbers.py` | `results/e422/batches`, `results/e427/batches` | `out/figures_rev3_numbers.json`, `f2_scope.pdf` | offline |
+| Table 2, Fig. 3, Sec. 7.2 (488/495 segments, 188 changed, 151 > 0.2, 116 → 0 chains, 13 entries, +6,465/−916 residue positions) | `python -I paper/arxiv/verification/make_figures_rev4.py $W rerun/fig` (F2) and `code/paper_numbers.py` | `results/e422/batches`, `results/e427/batches` | `out/figures_rev3_numbers.json`, `f2_scope.pdf` | offline |
 | The two ledgers themselves | original: `experiments/e423_dispatch.py` → `e423_runner.py` (batch 1: `e426_attested_empty.py`); replay + corrected: `experiments/e427_replay_relabel.py` (frozen labeller must reproduce every original checkpoint before the corrected one is written) | raw files (`--set e422`) | `results/e422/batches/*`, `results/e427/batches/*`, `results/e427/replay_report.json` | raw files; replay itself offline |
 | Sec. 7 opening (K7PQ54: 14% of rows, half of 0.90-level misses) | `python -I paper/arxiv/verification/v4_k7pq54_diagnostics.py $W rerun/v4.json` | original ledger | `out/v4_k7pq54.json` | offline |
 | Sec. 7.2 (independent reimplementation, 36 segments) | `python -I results/e427/audit/independent_label_sample.py` (the release copy is `code/audit/independent_label_sample.py` = `audits/census_correction/independent_label_sample.py`; `make_workroot.py` places it here because it locates the root as `parents[2]` of its own path) | raw files + both ledgers | `results/e427/audit/independent_label_sample.json` (shipped: `data/derived/results/e427/audit/`) | raw files |
@@ -245,7 +247,7 @@ W=$PWD                                           # several scripts need an absol
 | Sec. 7.5 boundary sensitivity (0.9453 vs 0.9449) | `python -I code/reproduce_p5.py --open-interval` (from the repo root); in `_work/`: `python -I results/e427/audit/phaseB_subagent/sensitivity_p5.py $W` (release copy: `code/audit/e427_phaseB/sensitivity_p5.py` = `audits/census_correction/phaseB_subagent/sensitivity_p5.py`) | ledgers | `results/e427/audit/phaseB_subagent/sensitivity_p5.json` | offline |
 | Sec. 7.5 independent reimplementation | in `_work/`: `python -I results/e427/audit/phaseB_subagent/recompute_p5.py $W` (release copy: `code/audit/e427_phaseB/recompute_p5.py`) | corrected ledger | `results/e427/audit/phaseB_subagent/recompute_p5.json` | offline; prints its values, does not compare them (see `audits/README.md`) |
 | Sec. 7.5 preliminary diagnostic (122,024 rows; 0.898 / 0.947) | rows: `experiments/e427_offline_relabel.py --out … --rows-out …`; statistic: `code/paper_numbers.py` | raw files | `results/e427_repair/repaired_rows_batches01-04.json.gz` | raw files for rows; statistic offline |
-| Appendix A timeline | registrations and their `.ots` proofs | — | — | Bitcoin node or block explorer |
+| `TIMELINE.md` and the registration date in Appendix A | registrations and their `.ots` proofs | — | — | Bitcoin node or block explorer |
 | Unit tests | `python -m pytest -q tests` | — | — | offline (`test_9qj6_real_bytes_repaired` needs `--set 9qj6`; deselect it otherwise) |
 
 Re-running a script writes into `_work/`; compare with the shipped file, for
@@ -264,13 +266,15 @@ row reached the label ledger (`summary.ledger_rows == 0`). The registered
 script is kept byte-identical and does not test this;
 `code/paper_numbers.py` does (check "receipt: ledger_rows == 0").
 
-### Verified for revision 10 (2026-12-30)
+### Verified for revision 11 (2026-12-30)
 
-`paper_numbers.py` 317/317 (238 RECOMPUTED, 54 RECONCILED, 25 RE-READ) and
+`paper_numbers.py` 322/322 (243 RECOMPUTED, 54 RECONCILED, 25 RE-READ) and
 `reproduce_p5.py` ALL MATCH, both offline. Revision 8 added section `rev8()`
 (54 checks) and dropped one check of a number no longer in the paper; revision 9
 added section `rev9()` (15 checks); revision 10 added section
-`rev10()` (13 checks).
+`rev10()` (13 checks); revision 11 added section `rev11()` (5 checks, the bars of
+Figure 2). Two checks of dates that revision 11 moved out of the paper now refer to
+`TIMELINE.md`.
 
 ### Verification from the raw files (e431)
 
@@ -310,7 +314,7 @@ with status −1, giving the same classes). V1, V3
 and V4 outputs byte-identical; V6 identical except its `utc` field;
 `make_figures_rev3.py` reproduces `figures_rev3_numbers.json` byte-for-byte
 and figure rasters identical to `paper/figures/rev3/`, and `make_figures_rev4.py`
-(final figures) reproduces the same JSON byte-for-byte and the two PDFs in
+(Figures 1 and 3) reproduces the same JSON byte-for-byte and the two PDFs in
 `paper/figures/rev4/` pixel-identically (only `/CreationDate` differs); the
 paper PDF builds with tectonic without undefined references or overfull boxes; the phase-B
 `recompute_p5.py` reproduces all 400 per-split coverages and

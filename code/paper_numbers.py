@@ -24,8 +24,7 @@ K7PQ54 computations are re-derived here from the registration texts.
 Percentages are computed from computed numerators. Values are compared with
 the paper at the paper's printed precision and with stored outputs at 1e-12
 (5e-5 where a stored value was computed from raw files and the ledger holds
-4-decimal values). Dates, design parameters and the timeline in the paper's
-appendix are not checked unless a stored receipt records them.
+4-decimal values). Dates and design parameters are not checked unless a stored receipt records them.
 
 Use of pLDDT: it is read from the preregistered census ledgers only (a) as
 the registered P5 eligibility filter (0 <= pLDDT < 100.01) and (b) as the
@@ -55,7 +54,7 @@ from pathlib import Path
 import numpy as np
 from scipy.stats import spearmanr
 
-EXPECTED_CHECKS = 317
+EXPECTED_CHECKS = 322
 ROOT = Path(sys.argv[1]) if len(sys.argv) > 1 else Path("data/derived")
 AUD = ROOT.resolve().parent.parent / "audits"   # <release>/audits next to <release>/data/derived
 VER = "paper/arxiv/verification"
@@ -311,7 +310,7 @@ def ledgers():
     check("RECOMPUTED", "Sec7.2", "residue positions only in original", 916, len(ko - kc), "ledgers")
     check("RECOMPUTED", "Sec7.2", "accessions added", 3,
           len({r["accession"] for r in corr} - {r["accession"] for r in orig}), "ledgers")
-    check("RECOMPUTED", "Fig2", "segments only in the corrected ledger", 7, len(set(sc) - set(so)), "ledgers")
+    check("RECOMPUTED", "Fig3", "segments only in the corrected ledger", 7, len(set(sc) - set(so)), "ledgers")
     fn = load(f"{VER}/out/figures_rev3_numbers.json")
     f2 = fn.get("f2_scope", {})
     mine = {"segments_in_both": len(both), "segments_original_only": len(set(so) - set(sc)),
@@ -322,13 +321,13 @@ def ledgers():
             "residues_corrected_finite_lddt": sum(fin(r.get("lddt")) for r in corr),
             "rows_original_total": len(orig), "rows_corrected_total": len(corr),
             "share_lddt_lt_0.60_original": lo_o, "share_lddt_lt_0.60_corrected": lo_c}
-    reconcile("Fig2", "figures_rev3_numbers f2_scope equals recomputation", {k: f2.get(k, MISSING) for k in mine},
+    reconcile("Fig3", "figures_rev3_numbers f2_scope equals recomputation", {k: f2.get(k, MISSING) for k in mine},
               mine, "out/figures_rev3_numbers.json")
     check("RECOMPUTED", "Sec7.2", "all 151 segments changed > 0.2 moved upward", True,
           all(sc[k][0] > so[k][0] for k in big), "ledgers")
-    check("RECOMPUTED", "Fig2", "their original medians (min-max)", "0.17-0.70",
+    check("RECOMPUTED", "Fig3", "their original medians (min-max)", "0.17-0.70",
           f"{min(so[k][0] for k in big):.2f}-{max(so[k][0] for k in big):.2f}", "ledgers")
-    check("RECOMPUTED", "Fig2", "their corrected medians at least", 0.87,
+    check("RECOMPUTED", "Fig3", "their corrected medians at least", 0.87,
           math.floor(100 * min(sc[k][0] for k in big)) / 100, "ledgers")
     small = [k for k in changed if k not in big]
     check("RECOMPUTED", "Sec7.2", "other changed segments: count, max |change|", "37, 0.056",
@@ -367,7 +366,7 @@ def ledgers():
                                        all(get(d, "self_check").values()) if isinstance(get(d, "self_check"), dict)
                                        else MISSING] for b, d in rr.get("batches", {}).items()}],
               ["OK", want], "results/e427/replay_report.json")
-    check("RECOMPUTED", "AppA", "replay and relabel date", "2026-10-07", rr.get("replay_utc", "")[:10],
+    check("RECOMPUTED", "Timeline", "replay and relabel date", "2026-10-07", rr.get("replay_utc", "")[:10],
           "results/e427/replay_report.json")
 
     # 9qj6 (Sec. 7.1, Fig. 1): what the ledgers determine is recomputed; the rest needs raw files
@@ -1013,7 +1012,7 @@ def coverage():
               [pick(get(sen, "corrected_ledger_open_interval", "0.9")), pick(get(sen, "corrected_ledger_open_interval", "0.95"))],
               [pick(op[0.90]), pick(op[0.95])], "sensitivity_p5.json")
     rc_ = {s_: load(f"results/{s_}/evals/e422_batch04_execution_receipt.json") for s_ in ("e422", "e427")}
-    check("RECOMPUTED", "AppA", "original evaluation ran; corrected re-evaluation completed", "2026-10-04..05; 2026-10-09",
+    check("RECOMPUTED", "Timeline", "original evaluation ran; corrected re-evaluation completed", "2026-10-04..05; 2026-10-09",
           f"{rc_['e422'].get('started_utc', '')[:10]}..{rc_['e422'].get('completed_utc', '')[8:10]}; "
           f"{rc_['e427'].get('completed_utc', '')[:10]}", "results/{e422,e427}/evals execution receipts")
     check("RECOMPUTED", "Sec7.5", "boundary counted as uncovered: corrected 0.95 mean", 0.9453,
@@ -1297,6 +1296,7 @@ def rev8():
             out[a] = exposure(cache, a, seqs[a], CUTOFF)
         return out
     hom, hx = replay(accs), replay(sorted(lost))
+    S["e430"] = hom, hx, first
     src = "e430 RCSB/UniProt cache replay"
     tc = Counter(r["class"] for r in hom.values())
     for c, p in (("SAME_ACCESSION", "188 (47.0%)"), ("SEQ95", "26 (6.5%)"), ("SEQ30", "143 (35.8%)"),
@@ -1587,6 +1587,22 @@ def rev10():
           f"{100 * (out[2200][0.95][0] - 1.96 * whole[1]):.1f}-{100 * (out[2200][0.95][0] + 1.96 * whole[1]):.1f}%", sj)
 
 
+def rev11():
+    """Revision 11: bars of the exposure figure (Figure 2, Sec. 6.1), from the replayed searches"""
+    hom, hx, first = S["e430"]
+    order = ("SAME_ACCESSION", "SEQ95", "SEQ30", "NOVEL", "QUERY_FAILED")
+    bars = [("all 12 batches", "188/26/143/41/2; 214 of 400 (54%)", hom.values())]
+    for lo, hi, paper in ((1, 4, "79/9/42/10/1; 88 of 141 (62%)"), (5, 8, "66/8/51/7/0; 74 of 132 (56%)"),
+                          (9, 12, "43/9/50/24/1; 52 of 127 (41%)")):
+        bars.append((f"batches {lo}-{hi}", paper, [r for a, r in hom.items() if lo <= first[a] <= hi]))
+    bars.append(("excluded proteins", "114/17/40/9/0; 131 of 180 (73%)", hx.values()))
+    for name, paper, rows in bars:
+        c = Counter(r["class"] for r in rows)
+        n, k = sum(c.values()), c["SAME_ACCESSION"] + c["SEQ95"]
+        check("RECOMPUTED", "Fig2", f"{name}: same/>=95%/>=30%/none/unresolved; close relative", paper,
+              f"{'/'.join(str(c[x]) for x in order)}; {k} of {n} ({100 * k / n:.0f}%)", "e430 RCSB/UniProt cache replay")
+
+
 def run_section(fn):
     print(f"\n# {fn.__doc__}")
     try:
@@ -1604,8 +1620,8 @@ def main():
         print(f"derived root not found: {ROOT}")
         return 2
     needs = {trigger: "orig", homology: "orig", templates: "class", effect: "class", coverage: "orig",
-             crosscheck: "orig", rev8: "orig", rev9: "orig", rev10: "blocks"}
-    for fn in (atlas, ledgers, trigger, homology, templates, effect, post2022, coverage, crosscheck, rev6, rev7, rev8, rev9, rev10):
+             crosscheck: "orig", rev8: "orig", rev9: "orig", rev10: "blocks", rev11: "e430"}
+    for fn in (atlas, ledgers, trigger, homology, templates, effect, post2022, coverage, crosscheck, rev6, rev7, rev8, rev9, rev10, rev11):
         if fn in needs and needs[fn] not in S:
             ERRORS.append(f"{fn.__name__}: not run (a prerequisite section failed)")
             print(f"\nERROR | {fn.__name__} not run: a prerequisite section failed")
