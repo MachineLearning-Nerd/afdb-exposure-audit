@@ -200,6 +200,10 @@ No registered, frozen or historical file was edited.
   `code/paper_numbers.py`: new section `rev11()` with 5 checks (322 checks: 243
   recomputed, 54 reconciled, 25 re-read), labels `Fig2` renamed `Fig3`, and two
   checks of dates now labelled `Timeline`.
+- **Revision 12 (2026-12-31).** `paper/` replaced by the source's revision 12
+  (git `f8c20772`): author's contact address updated, here and in
+  `CITATION.cff`, and a new section "Use of AI tools". No other text, number or
+  figure changed; checks unchanged (322).
 
 ## Copied files
 
@@ -338,8 +342,8 @@ earlier stamped version was recovered.
 | `paper/figures/rev4/f1_mechanism.pdf` | `paper/arxiv/figures/rev4/f1_mechanism.pdf` | `c6d6d49a1d02e2a67198a25afe31c9e807ea5fff7b45937e4c110d44730ffbac` | identical | git `52345ba7` |
 | `paper/figures/rev4/f2_scope.pdf` | `paper/arxiv/figures/rev4/f2_scope.pdf` | `f12520c1a2a87cfcdddbf6375c8bbf61cca6648d26a688420592c5f80fef95a0` | identical | not tracked |
 | `paper/references.bib` | `paper/arxiv/references.bib` | `3cf2d521d1ddfa00b3258892bd0fc88220cf9ca9984332faac9db647dd3ee940` | identical | git `52345ba7` |
-| `paper/temporal_leakage.tex` | `paper/arxiv/temporal_leakage.tex` | `b85ded3266ac0807d3dc4895fd2debd9d92bb25fe4c174f59e35d9af6b8f5fa7` | identical | = `b7b051d6` |
-| `paper/temporal_leakage_paper.pdf` | `paper/arxiv/temporal_leakage_paper.pdf` | `195083e85a53e87b56cfc77e07558852dc3ec1f11392e503938eb289a9762498` | identical (built with tectonic) | = `b7b051d6` |
+| `paper/temporal_leakage.tex` | `paper/arxiv/temporal_leakage.tex` | `a868705c3f3122499f7e06fbcc0b083aeff7281a998dd3bd2a7eead49afdc15a` | identical | = `f8c20772` |
+| `paper/temporal_leakage_paper.pdf` | `paper/arxiv/temporal_leakage_paper.pdf` | `5447bb3aa51a9fdc7cd31d7b269d64d0120495888c0afcf6ffd3eb8bb1acf957` | identical (built with tectonic) | = `f8c20772` |
 | `registrations/e420_registration.md` | `docs/e420_registration.md` | `ea6d8725e23f504607e75a869ae33c3e189bcd28f6533a2f739b388462789d99` | identical | = HEAD |
 | `registrations/e421_post_run_checkpoint.json` | `docs/e421_post_run_checkpoint.json` | `a0ebfa59719a19c0af32a6a40eb628435b37ec44f2809a31f99d7249243a13a1` | identical | = HEAD |
 | `registrations/e421_post_run_checkpoint.json.ots` | `docs/e421_post_run_checkpoint.json.ots` | `7fac3db8adaff048052281a4f938d3d483dd9210db5ddd96bb2a7d5cc1679764` | identical | = HEAD |

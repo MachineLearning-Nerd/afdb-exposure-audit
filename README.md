@@ -266,7 +266,7 @@ row reached the label ledger (`summary.ledger_rows == 0`). The registered
 script is kept byte-identical and does not test this;
 `code/paper_numbers.py` does (check "receipt: ledger_rows == 0").
 
-### Verified for revision 11 (2026-12-30)
+### Verified for revisions 11 and 12 (2026-12-31)
 
 `paper_numbers.py` 322/322 (243 RECOMPUTED, 54 RECONCILED, 25 RE-READ) and
 `reproduce_p5.py` ALL MATCH, both offline. Revision 8 added section `rev8()`
@@ -274,7 +274,8 @@ script is kept byte-identical and does not test this;
 added section `rev9()` (15 checks); revision 10 added section
 `rev10()` (13 checks); revision 11 added section `rev11()` (5 checks, the bars of
 Figure 2). Two checks of dates that revision 11 moved out of the paper now refer to
-`TIMELINE.md`.
+`TIMELINE.md`. Revision 12 updated the author's contact address and
+added a statement on the use of AI tools; no number changed.
 
 ### Verification from the raw files (e431)
 
