@@ -5,7 +5,7 @@ type: software
 authors:
   - family-names: Jinjala
     given-names: Dinesh
-    affiliation: Samma Labs
+    affiliation: Independent Researcher
     email: jinjaladinesh@gmail.com
 license: MIT
 date-released: 2026-10-09
@@ -24,7 +24,7 @@ preferred-citation:
   authors:
     - family-names: Jinjala
       given-names: Dinesh
-      affiliation: Samma Labs
+      affiliation: Independent Researcher
       email: jinjaladinesh@gmail.com
   year: 2026
   # arXiv identifier to be added on submission, e.g.
